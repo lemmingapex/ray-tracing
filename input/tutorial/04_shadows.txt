@@ -1,0 +1,27 @@
+# 4. Shadows
+#
+# Before lighting a point, the renderer sends a "shadow ray" from it toward the
+# light. If anything is in the way, the point gets only ambient light. The
+# light is a single point, so the shadows have sharp edges.
+# Try:  build/raytrace input/tutorial/04_shadows.txt -m local
+#       (local mode skips the shadow rays: the shadows disappear)
+
+resolution 1280 800
+eye        0 3.2 9
+screen     -0.4588 2.6653 8.1076   0.9176 0 0   0 0.5541 -0.1478
+ambient    0.25
+light      2 9 3  0.75
+
+# The floor: a plane, given by one point on it and the direction it faces.
+# Planes are the simplest shape to hit: a linear equation, one answer.
+plane     0 0 0  0 1 0
+0.7 0.7 0.7  0.7 0.7 0.7  0 1
+
+# Three balls at different heights. The higher the ball, the farther
+# its shadow lands from it.
+sphere    -2.2 0.5 0  0.5
+0.9 0.3 0.1  0.9 0.3 0.1  0.4 40
+sphere    0 1.4 0  0.5
+0.2 0.7 0.3  0.2 0.7 0.3  0.4 40
+sphere    2.2 2.4 0  0.5
+0.2 0.4 0.9  0.2 0.4 0.9  0.4 40

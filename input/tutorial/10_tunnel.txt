@@ -1,0 +1,43 @@
+# 10. A tunnel of triangles
+#
+# Eight triangles make the walls of a tunnel that narrows away from the camera,
+# with a ball inside. Any surface can be built from enough triangles; here
+# each wall is two of them, sharing an edge along the wall's diagonal. The
+# light is above and to the right, so the ceiling's shadow falls across the
+# ball and the floor.
+# Try:  build/raytrace input/tutorial/10_tunnel.txt -m depth
+#       (brightness shows distance from the eye)
+
+resolution 1280 1280
+eye        0 0 20
+screen     -0.0526 -0.0526 19   0.1053 0 0   0 0.1053 0
+ambient    0.2
+light      3 10 10  0.8
+
+# Ceiling (two triangles).
+triangle  1 1 1  0.1232 0.1232 -1  -1 1 1
+1 1 1  1 1 1  0 1
+triangle  -1 1 1  -0.1232 0.1232 -1  0.1232 0.1232 -1
+1 1 1  1 1 1  0 1
+
+# Floor.
+triangle  1 -1 1  0.1232 -0.1232 -1  -1 -1 1
+1 1 1  1 1 1  0 1
+triangle  -1 -1 1  -0.1232 -0.1232 -1  0.1232 -0.1232 -1
+1 1 1  1 1 1  0 1
+
+# Right wall, red.
+triangle  1 1 1  0.1232 0.1232 -1  1 -1 1
+1 0 0  1 0 0  0 1
+triangle  1 -1 1  0.1232 -0.1232 -1  0.1232 0.1232 -1
+1 0 0  1 0 0  0 1
+
+# Left wall, yellow.
+triangle  -1 1 1  -0.1232 0.1232 -1  -1 -1 1
+1 1 0  1 1 0  0 1
+triangle  -1 -1 1  -0.1232 -0.1232 -1  -0.1232 0.1232 -1
+1 1 0  1 1 0  0 1
+
+# A ball in the middle.
+sphere    0 0 0  0.5
+1 0 1  1 0 1  0 1

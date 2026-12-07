@@ -1,0 +1,17 @@
+# 1. One sphere
+#
+# The smallest useful scene: a camera, one light and one sphere. Every pixel
+# that sees the sphere is shaded by the Phong model; every other pixel is the
+# black background.
+# Try:  build/raytrace input/tutorial/01_one_sphere.txt -m flat
+#       (flat mode shows only which pixels hit something)
+
+resolution 1280 960
+eye        0 0 6
+screen     -0.3573 -0.2679 5   0.7145 0 0   0 0.5359 0
+ambient    0.2
+light      4 5 6  0.8
+
+# A red sphere at the origin, radius 1.
+sphere    0 0 0  1
+0.8 0.12 0.1  0.8 0.12 0.1  0.5 50

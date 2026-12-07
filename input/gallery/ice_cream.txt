@@ -1,0 +1,35 @@
+# Ice cream
+#
+# A cone pointing down: a cone record's apex can be anywhere, not just on top.
+# The scoops are spheres that overlap the cone and each other.
+
+resolution 1200 1600
+eye        1.8 3 6
+screen     1.2867 2.4879 5.1879   0.4947 0 -0.1484   -0.0342 0.6783 -0.1141
+ambient    0.3
+light      -3 7 5  0.7
+
+# A pastel table and wall.
+plane     0 0 0  0 1 0
+0.95 0.85 0.75  0.95 0.85 0.75  0.1 10  0.08
+plane     0 0 -3  0 0 1
+0.6 0.8 0.85  0.6 0.8 0.85  0 1
+
+# A small plate, and a waffle cone balanced on its tip: the base is at
+# the top and the apex at the bottom.
+cylinder  0 0 0  0 0.06 0  1.1
+0.97 0.97 0.97  0.97 0.97 0.97  0.5 80
+cone      0 2 0  0 0.06 0  0.55
+0.8 0.55 0.25  0.8 0.55 0.25  0.1 10
+
+# Three scoops, a cherry and its stem.
+sphere    0 2.3 0  0.6
+0.95 0.6 0.7  0.95 0.6 0.7  0.2 20
+sphere    0.08 2.95 0.02  0.5
+0.6 0.9 0.7  0.6 0.9 0.7  0.2 20
+sphere    -0.04 3.5 0.05  0.42
+0.45 0.28 0.18  0.45 0.28 0.18  0.2 20
+sphere    0 4 0.1  0.13
+0.85 0.05 0.1  0.85 0.05 0.1  0.8 200  0.2
+cylinder  0 4.1 0.1  0.12 4.38 0.05  0.015
+0.3 0.5 0.2  0.3 0.5 0.2  0.1 10

@@ -1,0 +1,58 @@
+# 7. Wide-angle camera
+#
+# The screen sets the field of view: it is wide compared with its
+# distance from the eye, so this camera sees a 70 degree slice of the world.
+# The eye is close to the scene, so near things look much bigger than far
+# ones and the row of posts seems to stretch away.
+# Compare with 08_camera_telephoto.txt: same scene, same ball size on screen.
+
+resolution 1280 800
+eye        2.2 1.2 5
+screen     0.8779 0.4784 4.3095   2.1766 0 -0.5321   -0.0072 1.4001 -0.0294
+ambient    0.25
+light      5 8 6  0.75
+
+# Floor.
+plane     0 0 0  0 1 0
+0.6 0.6 0.6  0.6 0.6 0.6  0 1
+
+# A ball in front, and a row of posts 2 units apart going back. Each
+# post is a stack of three balls.
+sphere    0.8 0.5 2  0.5
+0.85 0.2 0.15  0.85 0.2 0.15  0.5 60
+sphere    -0.8 0.35 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 1.05 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 1.75 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 0.35 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 1.05 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 1.75 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 0.35 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 1.05 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 1.75 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 0.35 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 1.05 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 1.75 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 0.35 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 1.05 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 1.75 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 0.35 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30
+sphere    -0.8 1.05 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30
+sphere    -0.8 1.75 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30

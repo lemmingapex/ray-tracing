@@ -1,0 +1,31 @@
+# 3. Shininess
+#
+# Five identical red spheres. Only the specular exponent (the 8th material
+# value) changes, from 3 on the left to 800 on the right. A higher exponent
+# makes the highlight smaller and sharper, so the surface looks glossier.
+
+resolution 1280 384
+eye        0 0 12
+screen     -0.4982 -0.1495 11   0.9963 0 0   0 0.2989 0
+ambient    0.2
+light      -3 5 10  0.8
+
+# Specular exponent 3: a broad, dull sheen.
+sphere    -4.4 0 0  1
+0.55 0.08 0.08  0.55 0.08 0.08  0.5 3
+
+# Specular exponent 12.
+sphere    -2.2 0 0  1
+0.55 0.08 0.08  0.55 0.08 0.08  0.5 12
+
+# Specular exponent 50.
+sphere    0 0 0  1
+0.55 0.08 0.08  0.55 0.08 0.08  0.5 50
+
+# Specular exponent 200.
+sphere    2.2 0 0  1
+0.55 0.08 0.08  0.55 0.08 0.08  0.5 200
+
+# Specular exponent 800: a tiny, sharp highlight, like polished plastic.
+sphere    4.4 0 0  1
+0.55 0.08 0.08  0.55 0.08 0.08  0.5 800

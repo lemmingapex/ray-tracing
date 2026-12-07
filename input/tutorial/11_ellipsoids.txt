@@ -1,0 +1,44 @@
+# 11. Ellipsoids
+#
+# An ellipsoid is a sphere stretched by a different amount along each axis,
+# then rotated. Hitting one is the sphere's quadratic with a matrix in the
+# middle, but its normal is not simply "out from the center": it comes from
+# the gradient of the equation. On the long and flat shapes here, that is
+# what puts the highlights in the right place.
+# Try:  build/raytrace input/tutorial/11_ellipsoids.txt -m normals
+
+resolution 1280 800
+eye        0.4 3 8
+screen     -0.1418 2.4319 7.1285   1.0394 0 -0.026   -0.0041 0.6286 -0.1649
+ambient    0.25
+light      -4 8 6  0.75
+
+# Floor and back wall.
+plane     0 0 0  0 1 0
+0.7 0.7 0.72  0.7 0.7 0.72  0 1
+plane     0 0 -4  0 0 1
+0.35 0.4 0.5  0.35 0.4 0.5  0 1
+
+# Each ellipsoid is given by its center, its three semi-axes (its radii
+# along its own x, y and z) and two rotation angles in degrees. Each one
+# rests on the floor: its center is as high as it reaches downward.
+# An egg standing on end: tallest along y.
+ellipsoid -2.5 0.7 0  0.45 0.7 0.45  0 0
+0.95 0.55 0.15  0.95 0.55 0.15  0.5 60
+
+# A flat pebble: short along y.
+ellipsoid -0.5 0.22 1.4  0.75 0.22 0.5  0 0
+0.3 0.7 0.4  0.3 0.7 0.4  0.5 60
+
+# A long one lying down, turned 35 degrees about the vertical (y) axis.
+ellipsoid 1.5 0.3 1  1 0.3 0.3  0 35
+0.25 0.45 0.9  0.25 0.45 0.9  0.5 60
+
+# Equal semi-axes make a sphere.
+ellipsoid 0.3 0.5 -1.6  0.5 0.5 0.5  0 0
+0.85 0.2 0.15  0.85 0.2 0.15  0.5 60
+
+# One floating, tipped 40 degrees about x and turned 30 about y, so its
+# long axis points up and toward the camera.
+ellipsoid 2.5 1.6 -0.9  0.3 0.75 0.3  40 30
+0.7 0.3 0.8  0.7 0.3 0.8  0.5 60

@@ -1,25 +1,181 @@
-# RayTracing
+# Educational Ray Tracing
 
-Simple Ray Tracer
+A small, readable ray tracer in modern C++, written to show how computers
+turn a description of a 3D scene into a picture. It is built up in small
+steps, each one a classic idea in computer graphics.
 
-![alt text](sample_output.png "Sample output")
+![Sixteen scenes from input/gallery: a snowman, a chessboard, a linked chain, Newton's cradle, a rainbow, a temple, mirror spheres, a gyroscope, the Utah teapot, a castle, a trefoil knot, penguins, a kaleidoscope, a low-poly island, a pool table and a wave of spheres](docs/images/gallery.png)
 
-## Compile It
+- **About 2,700 lines of commented C++17, with no dependencies.** It needs only a compiler and CMake.
+- **Shapes:** spheres, triangles, planes, rotated ellipsoids, tori, cylinders, cones and boxes.
+- **Lighting:** Phong lighting, shadows, mirror reflections and multiple lights.
+- **Image quality:** anti-aliasing, and PNG output from a small built-in encoder.
+- **Speed:** a bounding volume hierarchy (BVH) and multithreading.
+- **Render modes:** you can turn off features to see each stage of the algorithm on its own.
+- **Tests:** unit tests for the math, every shape, the parser, the image writers and the renderer.
+- **A tutorial:** [build your own ray tracer](docs/build-your-own/README.md) from an empty file, in ten small programs.
 
-`make`
+## Quick start
 
-## Run It
+You need CMake 3.21 or newer and a C++17 compiler.
 
-`./RayTrace ./input/simple/input12.txt`
+```sh
+cmake --preset release                 # configure into build/
+cmake --build --preset release         # compile build/raytrace
+build/raytrace input/gallery/reflections.txt -a 3 -o reflections.png
+open reflections.png                   # macOS; use xdg-open on Linux
+```
 
+[input/](input/) has more than 30 scenes to try. Each one starts with a
+comment that says what it shows. `input/tutorial/` builds up the ideas one at
+a time: first how a picture is made (lighting, shadows, mirrors, cameras)
+using only spheres and planes, then the other shapes from easiest to
+hardest. `input/gallery/` has bigger scenes that combine them. To render every
+scene to `build/renders/`, run `cmake --build build --target renders`.
 
-## About
+Editors such as VS Code, CLion and Visual Studio read
+[CMakePresets.json](CMakePresets.json) and offer the same builds from their UI.
 
-A Phong reflection model is used for local illumination.  Shadows are present, although simple.  There is support for three primitive geometry types: triangles, spheres and ellpsoids.  If you would like to run the program on an entire directory:
+## Using it
 
-`ls ./input/simple/*.txt | xargs -I {} ./RayTrace {}`
+```
+raytrace [options] [scene.txt]
+```
 
-## Future Work
+Without a scene file, it reads `input.txt` and writes `output.png`.
+Otherwise the image is written next to the scene as a `.png`, unless you
+pass `-o`.
 
-Support for other primitives:  Cone, Cylinder, Torus, etc.
-Experiment with the bidirectional reflectance distribution function.
+| Option | Meaning |
+| --- | --- |
+| `-o FILE` | Output PNG file (`.png` is added if missing) |
+| `-r WxH` | Override the resolution, e.g. `-r 256x256` for a quick preview |
+| `-a N` | Anti-aliasing: trace N×N rays per pixel and average them |
+| `-d N` | Maximum number of mirror bounces (default 5) |
+| `-m MODE` | `flat`, `local`, `full` (default), `normals` or `depth` (see below) |
+| `-j N` | Number of threads (default: all cores) |
+| `-q` | Quiet |
+
+Scenes are plain text files. [docs/scene-format.md](docs/scene-format.md)
+describes the format, and [input/](input/) has many examples.
+
+## Learning from it
+
+There are two ways in, and they meet in the middle:
+
+- **Build one yourself.** [Build your own ray tracer](docs/build-your-own/README.md)
+  is a tutorial in ten chapters, each with a short, complete program in
+  [steps/](steps/): a picture, a camera, a sphere, lighting, a scene, shadows,
+  reflections, anti-aliasing and triangles. Every chapter has exercises, and
+  the last one maps each step onto this program.
+- **Read this one.** [How it works](docs/how-it-works.md) walks through the
+  whole algorithm with the math and links to the code.
+
+Along the way, [debugging](docs/debugging.md) shows the usual mistakes and
+what they look like, the [glossary](docs/glossary.md) defines the terms, and
+[further reading](docs/further-reading.md) points to books and the original
+papers.
+
+![The tutorial's ten steps, from a color gradient to spheres, a mirror ball and a pyramid](docs/build-your-own/images/steps.png)
+
+The render modes show the ray tracer one stage at a time:
+
+![input/gallery/shapes.txt rendered in flat, local, full, normals and depth modes](docs/images/render_modes.png)
+
+| `flat` | `local` | `full` | `normals` | `depth` |
+| --- | --- | --- | --- | --- |
+| What is visible at each pixel? | Phong lighting | Plus shadows (and reflections) | Surface orientation | Distance from the eye |
+
+To read the source, this order follows the same path as
+[how it works](docs/how-it-works.md):
+
+1. [Vec3.h](src/math/Vec3.h) and [Ray.h](src/geometry/Ray.h): points, directions and colors, and the ray `P(t) = O + tD`.
+2. [Camera.h](src/scene/Camera.h): turning a pixel into a ray.
+3. [Sphere.cpp](src/geometry/Sphere.cpp), [Plane.cpp](src/geometry/Plane.cpp), [Triangle.cpp](src/geometry/Triangle.cpp) and [Ellipsoid.cpp](src/geometry/Ellipsoid.cpp): finding where a ray hits each shape.
+   Then [LocalFrame.h](src/geometry/LocalFrame.h), [Cylinder.cpp](src/geometry/Cylinder.cpp), [Cone.cpp](src/geometry/Cone.cpp), [Box.cpp](src/geometry/Box.cpp) and [Torus.cpp](src/geometry/Torus.cpp): solving in the shape's own frame, up to the torus's quartic equation in [Polynomial.cpp](src/math/Polynomial.cpp).
+4. `traceRay` in [Renderer.cpp](src/render/Renderer.cpp): visibility, lighting, shadows and reflection. This is the heart of the program.
+5. `render` in [Renderer.cpp](src/render/Renderer.cpp): the pixel loop, anti-aliasing and threads.
+6. [BVH.cpp](src/accel/BVH.cpp): skipping most of the objects for most of the rays.
+7. [SceneParser.cpp](src/scene/SceneParser.cpp), [Image.cpp](src/image/Image.cpp) and [Png.cpp](src/image/Png.cpp): reading scenes and writing images.
+
+## Project layout
+
+```
+src/main.cpp    command-line front end
+src/math/       Vec3, Mat3, Transform, Polynomial: the math everything else uses
+src/geometry/   rays, bounding boxes, materials, and the shapes
+src/accel/      the BVH that skips most shapes for most rays
+src/scene/      camera, scene, and the scene-file parser
+src/image/      the pixel buffer and the PNG writer
+src/render/     tracing rays and shading: the heart of the program
+tests/          unit tests (tiny built-in framework; run with `ctest --preset release`)
+steps/          the build-your-own tutorial's step programs, one file each
+input/tutorial/ one idea per scene, in order: lighting, shadows, mirrors, cameras, then shapes
+input/gallery/  bigger scenes that combine everything
+input/bench/    heavy scenes for timing
+docs/           how it works, the tutorial, debugging, glossary, scene format, reading list
+tools/          scripts that generate scenes: many spheres, triangle meshes
+```
+
+## Performance
+
+![2,500 colored and mirrored spheres on a reflective floor](docs/images/many_spheres.png)
+
+The benchmark scene above has 2,500 spheres. It is generated by
+[tools/generate_spheres.py](tools/generate_spheres.py).
+
+These timings were measured on a 16-core Apple Silicon laptop.
+
+| | 1 thread | All 16 cores |
+| --- | --- | --- |
+| All 39 `tutorial` and `gallery` scenes, each at its own size (up to 1920×1200) | 11.3 s | 2.3 s |
+| `bench/cube_of_spheres.txt` (400 spheres, 1024×1024) | 0.14 s | 0.014 s |
+| 2,500 spheres at 640×360 | 0.07 s | |
+
+The speed comes from three things:
+
+- **Cheap math:** vector math is inlined, and anything that doesn't depend on the ray (like an ellipsoid's matrix) is computed once per object rather than once per ray.
+- **The BVH:** each ray tests a handful of objects instead of all of them. Testing every ray against all 2,500 spheres makes that scene about 35× slower.
+- **Threads:** rows of pixels are rendered in parallel.
+
+To reproduce the single-scene numbers, run `cmake --build build --target bench`.
+
+## Testing
+
+```sh
+ctest --preset release      # unit tests, every sample scene, every tutorial step
+
+# The same with AddressSanitizer and UndefinedBehaviorSanitizer, in build-debug/:
+cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+```
+
+The tests check every shape's math against hand-computed answers, and check
+that the BVH and threads never change a single pixel. They also test the
+parser's error messages.
+
+One end-to-end test takes every scene in `input/`, then rotates, scales and
+moves the camera, lights and objects together, three random ways. Each time it
+checks that the image is unchanged. It fails if any code depends on where
+things are or which way they face: a camera that assumes it looks down an axis,
+an epsilon that breaks far from the origin, or an intersection routine that
+gets rotated shapes wrong.
+
+## Ideas for what to build next
+
+Each of these is a self-contained exercise. The tutorial's
+[last chapter](docs/build-your-own/11-next-steps.md#projects) has more, with
+hints.
+
+- **Gamma correction.** Brightness on screen is not linear. Try `pow(c, 1/2.2)` before writing pixels.
+- **Textures.** Make a checkerboard floor by choosing the color from the hit point.
+- **Refraction.** Add glass and water using Snell's law and Fresnel reflection.
+- **Soft shadows.** Replace point lights with area lights and sample many points on each.
+- **Triangle meshes.** Load models from `.obj` files. The BVH keeps thousands of triangles fast.
+- **More shapes.** Add disks, capsules, or boxes at any angle in the scene file. `LocalFrame` does most of the work.
+- **A better BVH.** Build it with the surface area heuristic (SAH) instead of median splits.
+- **Depth of field.** Use a lens with an aperture instead of a pinhole.
+- **Path tracing.** Bounce rays randomly to get global illumination: color bleeding, caustics and soft light.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

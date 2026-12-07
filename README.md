@@ -117,7 +117,7 @@ input/tutorial/ one idea per scene, in order: lighting, shadows, mirrors, camera
 input/gallery/  bigger scenes that combine everything
 input/bench/    heavy scenes for timing
 docs/           how it works, the tutorial, debugging, glossary, scene format, reading list
-tools/          scripts that generate scenes: many spheres, triangle meshes
+tools/          scripts that generate scenes (many spheres, triangle meshes) and the gallery image
 ```
 
 ## Performance

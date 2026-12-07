@@ -1,26 +1,19 @@
 #pragma once
 
+#include "geometry/LocalFrame.h"
 #include "geometry/Primitive.h"
-#include "math/Mat3.h"
 
 namespace rt {
 
 /// An ellipsoid: a sphere stretched by different amounts along three axes,
-/// then rotated.
+/// then turned.
 ///
-/// `semiAxes` are the radii along the ellipsoid's own x, y and z axes.
-/// The orientation R maps world space into the ellipsoid's own frame: a
-/// world point X is on the surface when  R (X - center)  lies on the
-/// axis-aligned ellipsoid.
+/// `radii` are the semi-axes, the distances from the center to the surface
+/// along the ellipsoid's own x, y and z axes. `rotationDegrees` turns it
+/// about x, then y, then z (see LocalFrame::rotated).
 class Ellipsoid final : public Primitive {
 public:
-    /// The scene-file form: R = RotX(theta) * RotY(phi). Two angles cannot
-    /// describe every orientation; the constructor below can.
-    Ellipsoid(const Point3& center, const Vec3& semiAxes, double thetaDegrees, double phiDegrees,
-              const Material& material);
-
-    /// Any orientation: `worldToLocal` must be a rotation matrix.
-    Ellipsoid(const Point3& center, const Vec3& semiAxes, const Mat3& worldToLocal, const Material& material);
+    Ellipsoid(const Point3& center, const Vec3& radii, const Vec3& rotationDegrees, const Material& material);
 
     std::optional<double> intersect(const Ray& ray, double tMin, double tMax) const override;
     Vec3 normalAt(const Point3& p) const override;
@@ -28,11 +21,11 @@ public:
     AABB bounds() const override;
 
 private:
-    Point3 center_;
-    Vec3 semiAxes_;
-    Mat3 worldToLocal_;
-    Mat3 quadric_;     // Q in (X-C)^T Q (X-C) = 1
-    Vec3 halfExtent_;  // half the size of the world-space bounding box
+    Ellipsoid(const LocalFrame& frame, const Vec3& radii, const Material& material);
+
+    LocalFrame frame_;  // origin at the center, local axes along the ellipsoid's axes
+    Vec3 radii_;        // semi-axes a, b, c
+    Vec3 inverseRadii_; // 1/a, 1/b, 1/c: shrinks the ellipsoid to a unit sphere
 };
 
 }  // namespace rt

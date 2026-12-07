@@ -68,11 +68,13 @@ short and readable once you've built the tutorial.
   full program uses.
 - **Turner Whitted, "An Improved Illumination Model for Shaded Display",
   1980.** Recursive rays for reflection and refraction: the paper that made
-  ray tracing what it is ([chapter 8](build-your-own/08-reflections.md)).
+  ray tracing what it is ([chapters 8](build-your-own/08-reflections.md) and
+  [14](build-your-own/14-glass.md)).
 - **Robert L. Cook, Thomas Porter and Loren Carpenter, "Distributed Ray
   Tracing", 1984.** Many rays per pixel, spread over area, time and lens
   position, give soft shadows, motion blur, depth of field and blurry
-  reflections in one framework.
+  reflections in one framework. Its soft shadows are those of
+  [chapter 13](build-your-own/13-soft-shadows.md).
 - **James T. Kajiya, "The Rendering Equation", 1986.** One equation that
   describes all light transport, and path tracing as a way to solve it. The
   foundation of modern film rendering.
@@ -81,7 +83,8 @@ short and readable once you've built the tutorial.
   in the full program.
 - **Christophe Schlick, "An Inexpensive BRDF Model for Physically-based
   Rendering", 1994.** Includes the widely used approximation of the Fresnel
-  effect ([chapter 8, exercise 3](build-your-own/08-reflections.md#exercises)).
+  effect ([chapter 8, exercise 3](build-your-own/08-reflections.md#exercises),
+  and [chapter 14](build-your-own/14-glass.md#how-much-is-reflected)).
 - **Tomas Möller and Ben Trumbore, "Fast, Minimum Storage Ray/Triangle
   Intersection", 1997.** The triangle test of
   [chapter 10](build-your-own/10-triangles.md) and the full program.

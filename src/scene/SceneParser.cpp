@@ -10,10 +10,13 @@
 #include <vector>
 
 #include "geometry/Box.h"
+#include "geometry/Capsule.h"
 #include "geometry/Cone.h"
 #include "geometry/Cylinder.h"
+#include "geometry/Disk.h"
 #include "geometry/Ellipsoid.h"
 #include "geometry/Plane.h"
+#include "geometry/Rectangle.h"
 #include "geometry/Sphere.h"
 #include "geometry/Torus.h"
 #include "geometry/Triangle.h"
@@ -137,28 +140,42 @@ Color color(TokenStream& in, const std::string& what) {
     return {r, g, b};
 }
 
-//   kd_r kd_g kd_b  ka_r ka_g ka_b  ks  n  [reflectivity]
+double between0And1(TokenStream& in, const std::string& what) {
+    const double v = in.number(what);
+    if (v < 0.0 || v > 1.0) in.fail(in.line(), what + " must be between 0 and 1, got " + std::to_string(v));
+    return v;
+}
+
+//   kd_r kd_g kd_b  ka_r ka_g ka_b  ks  n  [reflectivity  [transparency  refractive-index]]
 Material material(TokenStream& in) {
     Material m;
     m.diffuse = color(in, "diffuse");
     m.ambient = color(in, "ambient");
     m.specular = nonNegative(in, "specular coefficient");
     m.shininess = nonNegative(in, "specular exponent");
-    // Reflectivity is optional: a 9th value, only if it is on the same line.
+    // The rest is optional, and read only from the same line as n.
     if (in.numberFollowsOnSameLine()) {
-        m.reflectivity = in.number("reflectivity");
-        if (m.reflectivity < 0.0 || m.reflectivity > 1.0) {
-            in.fail(in.line(), "reflectivity must be between 0 and 1, got " + std::to_string(m.reflectivity));
+        m.reflectivity = between0And1(in, "reflectivity");
+        if (in.numberFollowsOnSameLine()) {
+            m.transparency = between0And1(in, "transparency");
+            if (!in.numberFollowsOnSameLine()) {
+                in.fail(in.line(), "transparency must be followed by a refractive index on the same line");
+            }
+            m.refractiveIndex = positive(in, "refractive index");
         }
     }
     return m;
 }
 
+/// Three angles in degrees: turns about x, then y, then z.
+Vec3 rotation(TokenStream& in, const std::string& what) { return in.vec3(what + " rotation (degrees)"); }
+
 /// Reports a word that is not a record name, with a hint at the likely cause.
 [[noreturn]] void unknownRecord(const TokenStream& in, int line, const std::string& name) {
-    static const char* const kNames[] = {"resolution", "eye",      "screen",   "ambient", "light",
-                                         "sphere",     "triangle", "ellipsoid", "plane",  "torus",
-                                         "cylinder",   "cone",     "box"};
+    static const char* const kNames[] = {"resolution", "eye",      "screen",    "ambient", "gamma",
+                                         "light",      "sphere",   "triangle",  "ellipsoid", "plane",
+                                         "torus",      "cylinder", "cone",      "box",     "disk",
+                                         "rectangle",  "capsule"};
     double ignored = 0.0;
     if (TokenStream::isNumber(name, ignored)) {
         in.fail(line, "expected a record name, found the number '" + name +
@@ -181,7 +198,7 @@ Scene parseScene(std::istream& input, const std::string& sourceName) {
     Scene scene;
 
     // The line each one-per-scene record was found on; 0 = not seen yet.
-    int resolutionLine = 0, eyeLine = 0, screenLine = 0, ambientLine = 0;
+    int resolutionLine = 0, eyeLine = 0, screenLine = 0, ambientLine = 0, gammaLine = 0;
     auto once = [&](int& seenOn, const std::string& name, int line) {
         if (seenOn > 0) {
             in.fail(line, "'" + name + "' appears twice (first on line " + std::to_string(seenOn) + ")");
@@ -217,10 +234,15 @@ Scene parseScene(std::istream& input, const std::string& sourceName) {
         } else if (name == "ambient") {
             once(ambientLine, name, line);
             scene.ambientIntensity = nonNegative(in, "ambient light intensity");
+        } else if (name == "gamma") {
+            once(gammaLine, name, line);
+            scene.gamma = positive(in, "gamma");
         } else if (name == "light") {
-            PointLight light;
+            Light light;
             light.position = in.vec3("light position");
             light.intensity = nonNegative(in, "light intensity");
+            // The radius is optional, and read only from the same line.
+            if (in.numberFollowsOnSameLine()) light.radius = nonNegative(in, "light radius");
             scene.lights.push_back(light);
         } else if (name == "sphere") {
             const Point3 center = in.vec3("sphere center");
@@ -233,13 +255,11 @@ Scene parseScene(std::istream& input, const std::string& sourceName) {
             scene.primitives.push_back(std::make_unique<Triangle>(a, b, c, material(in)));
         } else if (name == "ellipsoid") {
             const Point3 center = in.vec3("ellipsoid center");
-            const double ax = positive(in, "ellipsoid semi-axis x");
-            const double ay = positive(in, "ellipsoid semi-axis y");
-            const double az = positive(in, "ellipsoid semi-axis z");
-            const double theta = in.number("ellipsoid rotation theta (degrees)");
-            const double phi = in.number("ellipsoid rotation phi (degrees)");
-            scene.primitives.push_back(
-                std::make_unique<Ellipsoid>(center, Vec3(ax, ay, az), theta, phi, material(in)));
+            const double ax = positive(in, "ellipsoid radius x");
+            const double ay = positive(in, "ellipsoid radius y");
+            const double az = positive(in, "ellipsoid radius z");
+            const Vec3 turn = rotation(in, "ellipsoid");
+            scene.primitives.push_back(std::make_unique<Ellipsoid>(center, Vec3(ax, ay, az), turn, material(in)));
         } else if (name == "plane") {
             const Point3 point = in.vec3("plane point");
             const Vec3 normal = in.vec3("plane normal");
@@ -269,12 +289,30 @@ Scene parseScene(std::istream& input, const std::string& sourceName) {
             const double radius = positive(in, "cone base radius");
             scene.primitives.push_back(std::make_unique<Cone>(base, apex, radius, material(in)));
         } else if (name == "box") {
-            const Point3 a = in.vec3("box corner 1");
-            const Point3 b = in.vec3("box corner 2");
-            if (a.x == b.x || a.y == b.y || a.z == b.z) {
-                in.fail(in.line(), "box corners must differ in x, y and z");
-            }
-            scene.primitives.push_back(std::make_unique<Box>(a, b, material(in)));
+            const Point3 center = in.vec3("box center");
+            const double width = positive(in, "box width (x)");
+            const double height = positive(in, "box height (y)");
+            const double depth = positive(in, "box depth (z)");
+            const Vec3 turn = rotation(in, "box");
+            scene.primitives.push_back(std::make_unique<Box>(center, Vec3(width, height, depth), turn, material(in)));
+        } else if (name == "disk") {
+            const Point3 center = in.vec3("disk center");
+            const Vec3 normal = in.vec3("disk normal");
+            if (lengthSquared(normal) == 0.0) in.fail(in.line(), "disk normal must not be zero");
+            const double radius = positive(in, "disk radius");
+            scene.primitives.push_back(std::make_unique<Disk>(center, normal, radius, material(in)));
+        } else if (name == "rectangle") {
+            const Point3 center = in.vec3("rectangle center");
+            const double width = positive(in, "rectangle width (x)");
+            const double depth = positive(in, "rectangle depth (z)");
+            const Vec3 turn = rotation(in, "rectangle");
+            scene.primitives.push_back(std::make_unique<Rectangle>(center, width, depth, turn, material(in)));
+        } else if (name == "capsule") {
+            const Point3 a = in.vec3("capsule end 1");
+            const Point3 b = in.vec3("capsule end 2");
+            if (lengthSquared(b - a) == 0.0) in.fail(in.line(), "capsule ends must differ (for a ball, use a sphere)");
+            const double radius = positive(in, "capsule radius");
+            scene.primitives.push_back(std::make_unique<Capsule>(a, b, radius, material(in)));
         } else {
             unknownRecord(in, line, name);
         }

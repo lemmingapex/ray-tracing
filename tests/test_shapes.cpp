@@ -1,5 +1,6 @@
 // Tests for the shapes that are solved in their own local frame: torus,
-// cylinder, cone and box.
+// cylinder, cone, box, disk, rectangle and capsule. (Ellipsoids are in
+// test_primitives.cpp, next to the sphere they are compared with.)
 
 #include <cmath>
 #include <limits>
@@ -8,9 +9,13 @@
 #include <vector>
 
 #include "geometry/Box.h"
+#include "geometry/Capsule.h"
 #include "geometry/Cone.h"
 #include "geometry/Cylinder.h"
+#include "geometry/Disk.h"
 #include "geometry/Ellipsoid.h"
+#include "geometry/LocalFrame.h"
+#include "geometry/Rectangle.h"
 #include "geometry/Sphere.h"
 #include "geometry/Torus.h"
 #include "math/Mat3.h"
@@ -214,8 +219,22 @@ TEST(cone_normal_at_the_apex_is_finite) {
 
 // ---- Box ------------------------------------------------------------------
 
+// ---- LocalFrame -------------------------------------------------------------
+
+TEST(frame_turns_about_x_then_y_then_z) {
+    // Follow the local x axis through turns of 90 degrees about x (no
+    // change), then y (x goes to -z), then z (-z stays put).
+    const LocalFrame frame = LocalFrame::rotated(Point3(1, 2, 3), Vec3(90, 90, 90));
+    CHECK_VEC_NEAR(frame.axis(0), Vec3(0, 0, -1), 1e-12);
+    // Local y: about x it goes to z; about y, z goes to x; about z, x goes to y.
+    CHECK_VEC_NEAR(frame.axis(1), Vec3(0, 1, 0), 1e-12);
+    CHECK_VEC_NEAR(frame.pointToWorld(Point3(0, 1, 0)), Point3(1, 3, 3), 1e-12);
+    CHECK_VEC_NEAR(frame.pointToLocal(Point3(1, 3, 3)), Point3(0, 1, 0), 1e-12);
+}
+
 TEST(box_faces) {
-    const Box box(Point3(-1, -1, -1), Point3(1, 2, 3), kMat);
+    // The box from (-1, -1, -1) to (1, 2, 3).
+    const Box box(Point3(0, 0.5, 1), Vec3(2, 3, 4), Vec3(0), kMat);
     const Ray ray{Point3(0, 0, -5), Vec3(0, 0, 1)};
     const auto t = box.intersect(ray, 0, kInf);
     CHECK(t.has_value());
@@ -228,7 +247,7 @@ TEST(box_faces) {
 }
 
 TEST(box_misses_and_inside) {
-    const Box box(Point3(1, 2, 3), Point3(-1, -1, -1), kMat);  // corners in either order
+    const Box box(Point3(0, 0.5, 1), Vec3(2, 3, 4), Vec3(0), kMat);
     CHECK(!box.intersect(Ray{Point3(0, 3, -5), Vec3(0, 0, 1)}, 0, kInf));  // parallel, above
     CHECK(!box.intersect(Ray{Point3(-5, 0, 0), Vec3(1, 1, 0)}, 0, kInf));  // passes beside it
     CHECK(!box.intersect(Ray{Point3(0, 0, -5), Vec3(0, 0, -1)}, 0, kInf));  // pointing away
@@ -238,17 +257,84 @@ TEST(box_misses_and_inside) {
 }
 
 TEST(rotated_box) {
-    // A unit cube turned 45 degrees about z presents an edge to a ray along
-    // x, sqrt(2) from the center instead of 1.
-    Similarity turn;
-    turn.rotation = Mat3::rotation(Vec3(0, 0, 1), kPi / 4.0);
-    const auto box = Box(Point3(-1, -1, -1), Point3(1, 1, 1), kMat).transformed(turn);
-    const auto t = box->intersect(Ray{Point3(-5, 0, 0), Vec3(1, 0, 0)}, 0, kInf);
+    // A cube of side 2 turned 45 degrees about z presents an edge to a ray
+    // along x, sqrt(2) from the center instead of 1.
+    const Box box(Point3(0, 0, 0), Vec3(2, 2, 2), Vec3(0, 0, 45), kMat);
+    const auto t = box.intersect(Ray{Point3(-5, 0, 0), Vec3(1, 0, 0)}, 0, kInf);
     CHECK(t.has_value());
     if (t) CHECK_NEAR(*t, 5.0 - std::sqrt(2.0), 1e-12);
-    const AABB b = box->bounds();
+    CHECK_VEC_NEAR(box.normalAt(Point3(0.5, -0.5, 0.2) * std::sqrt(2.0)), normalize(Vec3(1, -1, 0)), 1e-12);
+    const AABB b = box.bounds();
     CHECK_NEAR(b.hi.x, std::sqrt(2.0), 1e-12);
     CHECK_NEAR(b.hi.z, 1.0, 1e-12);
+}
+
+// ---- Disk and rectangle -------------------------------------------------------
+
+TEST(disk_hit_inside_and_miss_outside) {
+    // A disk of radius 2 facing up, at height 1.
+    const Disk disk(Point3(0, 1, 0), Vec3(0, 3, 0), 2.0, kMat);
+    const auto t = disk.intersect(Ray{Point3(1.5, 5, 0), Vec3(0, -1, 0)}, 0, kInf);
+    CHECK(t.has_value());
+    if (t) CHECK_NEAR(*t, 4.0, 1e-12);
+    CHECK(!disk.intersect(Ray{Point3(1.5, 5, 1.5), Vec3(0, -1, 0)}, 0, kInf));  // 2.12 from the center
+    CHECK(!disk.intersect(Ray{Point3(0, 5, 0), Vec3(1, 0, 0)}, 0, kInf));       // parallel
+    CHECK_VEC_NEAR(disk.normalAt(Point3(0, 1, 0)), Vec3(0, 1, 0), 1e-12);
+    CHECK(!disk.isSolid());
+}
+
+TEST(rectangle_lies_flat_then_turns) {
+    // 4 wide (x) and 2 deep (z), lying flat at the origin, facing up.
+    const Rectangle flat(Point3(0, 0, 0), 4.0, 2.0, Vec3(0), kMat);
+    CHECK(flat.intersect(Ray{Point3(1.9, 3, 0.9), Vec3(0, -1, 0)}, 0, kInf).has_value());
+    CHECK(!flat.intersect(Ray{Point3(1.9, 3, 1.1), Vec3(0, -1, 0)}, 0, kInf));
+    CHECK(!flat.intersect(Ray{Point3(2.1, 3, 0.0), Vec3(0, -1, 0)}, 0, kInf));
+    CHECK_VEC_NEAR(flat.normalAt(Point3(0, 0, 0)), Vec3(0, 1, 0), 1e-12);
+
+    // Turned 90 degrees about x, it stands up as a wall facing +z, 2 tall.
+    const Rectangle wall(Point3(0, 0, -3), 4.0, 2.0, Vec3(90, 0, 0), kMat);
+    const auto t = wall.intersect(Ray{Point3(1.5, 0.9, 0), Vec3(0, 0, -1)}, 0, kInf);
+    CHECK(t.has_value());
+    if (t) CHECK_NEAR(*t, 3.0, 1e-12);
+    CHECK(!wall.intersect(Ray{Point3(0, 1.1, 0), Vec3(0, 0, -1)}, 0, kInf));
+    CHECK_VEC_NEAR(wall.normalAt(Point3(0, 0, -3)), Vec3(0, 0, 1), 1e-12);
+}
+
+// ---- Capsule ------------------------------------------------------------------
+
+TEST(capsule_side_and_ends) {
+    // From (0, 0, 0) to (0, 2, 0), radius 0.5.
+    const Capsule capsule(Point3(0, 0, 0), Point3(0, 2, 0), 0.5, kMat);
+    const auto side = capsule.intersect(Ray{Point3(-5, 1, 0), Vec3(1, 0, 0)}, 0, kInf);
+    const auto top = capsule.intersect(Ray{Point3(0, 5, 0), Vec3(0, -1, 0)}, 0, kInf);
+    const auto bottom = capsule.intersect(Ray{Point3(0, -5, 0), Vec3(0, 1, 0)}, 0, kInf);
+    CHECK(side && top && bottom);
+    if (side) CHECK_NEAR(*side, 4.5, 1e-12);
+    if (top) CHECK_NEAR(*top, 2.5, 1e-12);
+    if (bottom) CHECK_NEAR(*bottom, 4.5, 1e-12);
+    CHECK_VEC_NEAR(capsule.normalAt(Point3(-0.5, 1, 0)), Vec3(-1, 0, 0), 1e-12);
+    CHECK_VEC_NEAR(capsule.normalAt(Point3(0, 2.5, 0)), Vec3(0, 1, 0), 1e-12);
+    // On the rounded end, 45 degrees up: it points straight out from the end's center.
+    const Point3 onEnd = Point3(0, 2, 0) + 0.5 * normalize(Vec3(1, 1, 0));
+    CHECK_VEC_NEAR(capsule.normalAt(onEnd), normalize(Vec3(1, 1, 0)), 1e-12);
+    // Just past the end of the side, a ray along x misses the cylinder
+    // part but still clips the rounded end.
+    const auto clip = capsule.intersect(Ray{Point3(-5, 2.3, 0), Vec3(1, 0, 0)}, 0, kInf);
+    CHECK(clip.has_value());
+    if (clip) CHECK_NEAR(*clip, 5.0 - std::sqrt(0.25 - 0.09), 1e-12);
+}
+
+TEST(capsule_from_inside_hits_the_far_wall_only) {
+    // Glass needs the exit point. From the center, looking toward an end,
+    // the first surface is the end's far side, not the parts of the end
+    // spheres that lie inside the capsule.
+    const Capsule capsule(Point3(0, 0, 0), Point3(0, 2, 0), 0.5, kMat);
+    const auto up = capsule.intersect(Ray{Point3(0, 1, 0), Vec3(0, 1, 0)}, 1e-9, kInf);
+    CHECK(up.has_value());
+    if (up) CHECK_NEAR(*up, 1.5, 1e-12);
+    const auto slanted = capsule.intersect(Ray{Point3(0, 1, 0), normalize(Vec3(1, -1, 0))}, 1e-9, kInf);
+    CHECK(slanted.has_value());
+    if (slanted) CHECK_NEAR(*slanted, 0.5 * std::sqrt(2.0), 1e-12);  // leaves through the side at y = 0.5
 }
 
 // ---- All bounded shapes -----------------------------------------------------
@@ -258,13 +344,14 @@ TEST(hit_points_are_inside_bounds_and_normals_are_unit) {
     // is too small makes parts of the shape silently vanish.
     std::vector<std::unique_ptr<Primitive>> shapes;
     shapes.push_back(std::make_unique<Sphere>(Point3(0.5, 0, 0), 1.5, kMat));
-    shapes.push_back(std::make_unique<Ellipsoid>(Point3(0, 0, 0), Vec3(2, 1, 0.5), 20, 70, kMat));
+    shapes.push_back(std::make_unique<Ellipsoid>(Point3(0, 0, 0), Vec3(2, 1, 0.5), Vec3(20, 70, 0), kMat));
     shapes.push_back(std::make_unique<Torus>(Point3(0.2, 0, 0), Vec3(1, 2, 0.5), 1.5, 0.4, kMat));
     shapes.push_back(std::make_unique<Cylinder>(Point3(-1, -1, 0), Point3(1, 1.5, 0.5), 0.7, kMat));
     shapes.push_back(std::make_unique<Cone>(Point3(0, -1, 0.5), Point3(0.5, 1.5, -1), 1.2, kMat));
-    Similarity t;
-    t.rotation = Mat3::rotation(Vec3(1, 2, 3), 0.7);
-    shapes.push_back(Box(Point3(-1, -0.5, -2), Point3(1.5, 0.5, 1), kMat).transformed(t));
+    shapes.push_back(std::make_unique<Box>(Point3(0.25, 0, -0.5), Vec3(2.5, 1, 3), Vec3(30, -40, 25), kMat));
+    shapes.push_back(std::make_unique<Disk>(Point3(0.2, 0.1, 0), Vec3(1, 2, -1), 1.6, kMat));
+    shapes.push_back(std::make_unique<Rectangle>(Point3(0, 0.3, 0), 2.5, 1.5, Vec3(20, 30, 40), kMat));
+    shapes.push_back(std::make_unique<Capsule>(Point3(-1, -0.5, 0.3), Point3(0.8, 1, -0.4), 0.6, kMat));
 
     std::mt19937 rng(11);
     std::uniform_real_distribution<double> unit(-1.0, 1.0);
@@ -281,8 +368,9 @@ TEST(hit_points_are_inside_bounds_and_normals_are_unit) {
             const Point3 p = ray.at(*hit);
             for (int k = 0; k < 3; ++k) CHECK(p[k] >= box.lo[k] - 1e-9 && p[k] <= box.hi[k] + 1e-9);
             CHECK_NEAR(length(shape->normalAt(p)), 1.0, 1e-9);
-            // From outside, the first hit faces the ray.
-            CHECK(dot(shape->normalAt(p), ray.direction) < 0.0);
+            // From outside, the first hit on a solid faces the ray. (Flat
+            // shapes have no outside: their normal may face either way.)
+            if (shape->isSolid()) CHECK(dot(shape->normalAt(p), ray.direction) < 0.0);
         }
         CHECK(hits > 50);
     }

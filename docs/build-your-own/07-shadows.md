@@ -89,7 +89,8 @@ the same care, including the reflected rays of the next chapter.
 The shadow edges are perfectly sharp, because the light is a single point:
 each point either sees it or doesn't. Real lights have a size, and points
 that can see part of the light are in **penumbra**, a soft edge. Exercise 3
-fakes that.
+fakes that, and [chapter 13](13-soft-shadows.md) does it with random
+samples.
 
 ## Exercises
 
@@ -101,7 +102,8 @@ fakes that.
    point lights, each with 1/16 of the intensity. What happens to the shadow
    edges, and to the running time?
 4. Make shadows colored: a ball that lets some light through (say, red glass)
-   casts a reddish shadow. What would `inShadow` need to return?
+   casts a reddish shadow. What would `inShadow` need to return? (Chapter 14
+   adds glass, with shadows that let light through.)
 
 <details>
 <summary>Hint for 1</summary>

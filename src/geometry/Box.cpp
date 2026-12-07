@@ -5,11 +5,8 @@
 
 namespace rt {
 
-Box::Box(const Point3& corner1, const Point3& corner2, const Material& material)
-    : Box(LocalFrame::at(0.5 * (corner1 + corner2)),
-          Vec3(std::fabs(corner2.x - corner1.x), std::fabs(corner2.y - corner1.y), std::fabs(corner2.z - corner1.z)) *
-              0.5,
-          material) {}
+Box::Box(const Point3& center, const Vec3& size, const Vec3& rotationDegrees, const Material& material)
+    : Box(LocalFrame::rotated(center, rotationDegrees), 0.5 * size, material) {}
 
 Box::Box(const LocalFrame& frame, const Vec3& halfSize, const Material& material)
     : Primitive(material), frame_(frame), halfSize_(halfSize) {}

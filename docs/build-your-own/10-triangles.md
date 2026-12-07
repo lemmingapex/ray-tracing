@@ -1,6 +1,6 @@
 # 10. Triangles
 
-[Tutorial home](README.md) · Previous: [9. Anti-aliasing](09-antialiasing.md) · Next: [11. Where to go next](11-next-steps.md)
+[Tutorial home](README.md) · Previous: [9. Anti-aliasing](09-antialiasing.md) · Next: [11. Shapes in their own frames](11-frames.md)
 
 Spheres and planes only get you so far. Nearly every 3D model you have seen,
 from game characters to film sets, is made of triangles: enough small flat
@@ -147,12 +147,14 @@ BVH gets that down to a few dozen.
 
 ## You've built a ray tracer
 
-That's the whole thing: rays from a camera, intersection with spheres, planes
-and triangles, Phong lighting from several lights, shadows, reflections and
-anti-aliasing, in about 400 lines. Every feature of the
-[full program](../../src/) grows out of one of these steps; the
-[next chapter](11-next-steps.md) shows where, and suggests what to build
-next.
+That's a complete ray tracer: rays from a camera, intersection with spheres,
+planes and triangles, Phong lighting from several lights, shadows,
+reflections and anti-aliasing, in about 400 lines. The next chapter adds
+shapes that can be turned to any angle, and the three after it make the
+pictures more real: correct brightness, soft shadows and glass. If you'd
+rather stop here,
+[chapter 15](15-next-steps.md) shows where each step lives in the
+[full program](../../src/), and suggests what to build next.
 
 ## Exercises
 

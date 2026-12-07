@@ -1,8 +1,8 @@
-# 11. Where to go next
+# 15. Where to go next
 
-[Tutorial home](README.md) · Previous: [10. Triangles](10-triangles.md)
+[Tutorial home](README.md) · Previous: [14. Glass](14-glass.md)
 
-Your ray tracer from chapter 10 and the full program in [src/](../../src/)
+Your ray tracer from chapter 14 and the full program in [src/](../../src/)
 work the same way. The full program is organized into files and adds what a
 tool needs: a scene file format, more shapes, speed and tests. This chapter
 shows where each step lives in the full program, what it does differently,
@@ -21,6 +21,10 @@ and why. After that come ideas for taking your own ray tracer further.
 | 8 | `trace` with `depth` | `traceRay` in [Renderer.cpp](../../src/render/Renderer.cpp) | The depth limit is a command-line option (`-d`). |
 | 9 | the `kSamples` loop | `render` in [Renderer.cpp](../../src/render/Renderer.cpp) | The sample count is an option (`-a`), and rows are shared among threads. |
 | 10 | `Triangle` | [Triangle.cpp](../../src/geometry/Triangle.cpp) | The same Möller–Trumbore test. |
+| 11 | `turn`, `Frame`, `Box`, `Ellipsoid` | [LocalFrame.h](../../src/geometry/LocalFrame.h), [Box.cpp](../../src/geometry/Box.cpp), [Ellipsoid.cpp](../../src/geometry/Ellipsoid.cpp) | The frame is a 3 × 3 matrix, and can also be made from a single axis for round shapes. |
+| 12 | `fromScreen`, `kGamma` | `Image::encodeGamma` in [Image.cpp](../../src/image/Image.cpp) | Gamma is set by the scene file, whose colors are then amounts of light: there is no `fromScreen`. |
+| 13 | `lightReaching`, `randomPointInBall` | `lightReaching` in [Renderer.cpp](../../src/render/Renderer.cpp), [Random.h](../../src/math/Random.h) | Shadow rays go to a sunflower pattern of points on a disk facing the point (chapter 13, exercise 3), turned by a random angle for each camera ray. The count is an option (`-s`). |
+| 14 | `schlick`, glass in `trace`, `lightThrough` | `fresnel`, `refract` and `transmittance` in [Renderer.cpp](../../src/render/Renderer.cpp) | Fresnel's exact equations (chapter 14, exercise 4). Glass is tinted by its color, and flat shapes act as thin panes. |
 
 And what the full program adds on top:
 
@@ -28,10 +32,10 @@ And what the full program adds on top:
   without recompiling. See [SceneParser.cpp](../../src/scene/SceneParser.cpp)
   and [the format](../scene-format.md). Its error messages give the line
   number, which is worth copying.
-- **More shapes:** ellipsoids, cylinders, cones, boxes and tori. Most are solved
-  in the shape's own coordinate system, where the math is simplest
-  ([LocalFrame.h](../../src/geometry/LocalFrame.h)). The torus needs a
-  fourth-degree equation ([Polynomial.cpp](../../src/math/Polynomial.cpp)).
+- **More shapes:** disks, rectangles, cylinders, cones, capsules and tori,
+  each solved in its own frame like chapter 11's box and ellipsoid. The torus
+  needs a fourth-degree equation
+  ([Polynomial.cpp](../../src/math/Polynomial.cpp)).
   [How it works](../how-it-works.md#4-hitting-things) explains each one.
 - **A bounding volume hierarchy** ([BVH.cpp](../../src/accel/BVH.cpp)). It
   puts the shapes in a tree of boxes, so a ray only tests the shapes near
@@ -56,9 +60,8 @@ Ordered roughly from a weekend to a month. Each one teaches something new.
 
 **Polish what you have**
 
-- **Gamma correction and tone mapping.** Chapter 9, exercise 3. Then, instead
-  of clamping, compress bright values smoothly (`c / (1 + c)` is the simplest
-  tone mapper).
+- **Tone mapping.** Chapter 12, exercise 3: instead of clamping, compress
+  bright values smoothly, so highlights keep their shape.
 - **Textures.** Color a surface from an image or a formula, looked up by
   where the ray hit. The checkerboard floor (chapter 6, exercise 1) is the
   first step. For a sphere, convert the hit point to latitude and longitude.
@@ -66,13 +69,14 @@ Ordered roughly from a weekend to a month. Each one teaches something new.
   a small disk (the lens) instead of a single eye point, all aimed through
   the same point on a focus plane. Things at the focus distance stay sharp;
   everything else blurs.
-- **Soft shadows** from lights with a size (chapter 7, exercise 3).
+- **Rough mirrors** (chapter 8, exercise 4), using what chapter 13 taught
+  about random samples and noise.
 
 **New kinds of objects**
 
-- **Transparent objects with refraction** (chapter 8, exercise 5). Use
-  Snell's law to bend the ray, and Schlick's Fresnel approximation to choose
-  how much is reflected and how much passes through.
+- **Colored glass and nested materials** (chapter 14, exercises 3 and 5):
+  glass that darkens with thickness, and a ray that knows which materials
+  it's inside, for ice in water or a bubble in glass.
 - **Triangle meshes from OBJ files**, with smooth shading (chapter 10,
   exercises 4 and 5). You'll want a BVH quickly.
 - **Constructive solid geometry (CSG):** shapes made by adding, subtracting
@@ -84,7 +88,7 @@ Ordered roughly from a weekend to a month. Each one teaches something new.
 - **A BVH** for your own ray tracer. Put each shape in a bounding box, build
   a binary tree by splitting the shapes along the box's longest axis, and
   skip any subtree whose box the ray misses. The full program's
-  [BVH.cpp](../../src/accel/BVH.cpp) is about 150 lines.
+  [BVH.cpp](../../src/accel/BVH.cpp) is about 170 lines.
 - **Threads.** Give each thread a share of the rows. `std::thread` and an
   atomic counter of the next row to render are all you need.
 
@@ -92,8 +96,8 @@ Ordered roughly from a weekend to a month. Each one teaches something new.
 
 - **Path tracing.** Instead of Phong's ambient shortcut, bounce rays randomly
   off every surface and let light gather naturally: soft shadows, color
-  bleeding from one surface to another, and lights that are just glowing
-  objects all come out on their own. Each pixel needs hundreds of samples,
+  bleeding from one surface to another, bright caustics under glass, and
+  lights that are just glowing objects all come out on their own. Each pixel needs hundreds of samples,
   and the result is physically meaningful. *Ray Tracing in One Weekend*
   (see [further reading](../further-reading.md)) teaches exactly this, and
   you'll recognize most of the first half.

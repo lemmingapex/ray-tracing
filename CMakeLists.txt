@@ -37,10 +37,13 @@ endif()
 add_library(rtcore
   src/math/Polynomial.cpp
   src/geometry/Box.cpp
+  src/geometry/Capsule.cpp
   src/geometry/Cone.cpp
   src/geometry/Cylinder.cpp
+  src/geometry/Disk.cpp
   src/geometry/Ellipsoid.cpp
   src/geometry/Plane.cpp
+  src/geometry/Rectangle.cpp
   src/geometry/Sphere.cpp
   src/geometry/Torus.cpp
   src/geometry/Triangle.cpp

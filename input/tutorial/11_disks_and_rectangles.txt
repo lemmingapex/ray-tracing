@@ -1,0 +1,62 @@
+# 11. Disks and rectangles
+#
+# Two flat shapes, and the first that are solved in their own frame: the
+# renderer moves the ray into a coordinate system where the shape sits on
+# the origin, solves the simple problem there, and turns the normal back.
+# Every shape from here to the torus works this way. In its own frame a
+# disk lies in the plane z = 0, and a rectangle in the plane y = 0: hit the
+# plane as for any plane, then keep the hit only if it is close enough to
+# the center (disk) or between the edges (rectangle). Flat shapes have two
+# sides and no inside.
+# Try:  build/raytrace input/tutorial/11_disks_and_rectangles.txt -m normals
+
+resolution 1280 800
+eye        0.6 3 8
+screen     0.0387 2.4449 7.1324   1.0386 0 -0.0489   -0.0073 0.6309 -0.1555
+ambient    0.25
+light      -4 8 6  0.75
+
+# Floor and back wall.
+plane     0 0 0  0 1 0
+0.7 0.7 0.72  0.7 0.7 0.72  0 1
+plane     0 0 -4  0 0 1
+0.35 0.4 0.5  0.35 0.4 0.5  0 1
+
+# A disk is given by its center, the direction it faces (its normal) and
+# its radius. A round table: a disk on a thin cylinder.
+disk      -2.1 1 -0.6  0 1 0  0.9
+0.6 0.38 0.2  0.6 0.38 0.2  0.3 30
+cylinder  -2.1 0 -0.6  -2.1 1 -0.6  0.08
+0.25 0.25 0.27  0.25 0.25 0.27  0.5 60
+disk      -2.1 0.002 -0.6  0 1 0  0.45
+0.25 0.25 0.27  0.25 0.25 0.27  0.5 60
+
+# Two coins lying on the table, a hair above it, and a big one standing
+# on its edge on the floor: its normal is level, pointing left, toward
+# the light, and toward the camera.
+disk      -2.3 1.003 -0.4  0 1 0  0.15
+0.9 0.72 0.2  0.9 0.72 0.2  0.7 120
+disk      -1.8 1.003 -0.8  0 1 0  0.12
+0.75 0.75 0.78  0.75 0.75 0.78  0.7 120
+disk      1 0.6 0.1  -1 0 0.8  0.6
+0.9 0.72 0.2  0.9 0.72 0.2  0.7 120
+
+# A rectangle is given by its center, its width (along its own x) and
+# depth (along its own z), and three angles: it lies flat until turned.
+# Rugs on the floor, turned about the vertical:
+rectangle 0.4 0.002 1.2  2 1.2  0 15 0
+0.7 0.2 0.2  0.7 0.2 0.2  0.05 5
+rectangle 2.3 0.002 0.2  1 1  0 -30 0
+0.2 0.45 0.7  0.2 0.45 0.7  0.05 5
+
+# A mirror on the back wall, in a dark frame just behind it: turned 90
+# degrees about x, a rectangle stands up and faces the camera.
+rectangle -0.4 1.6 -3.99  1.8 2.2  90 0 0
+0.1 0.1 0.1  0.1 0.1 0.1  0.6 200  0.85
+rectangle -0.4 1.6 -3.995  2 2.4  90 0 0
+0.2 0.15 0.1  0.2 0.15 0.1  0.2 20
+
+# A picture leaning against the wall: stood up by 80 degrees about x
+# instead of 90, so its top rests on the wall.
+rectangle 2.3 0.8 -3.86  1.2 1.6  80 0 0
+0.2 0.6 0.3  0.2 0.6 0.3  0.3 30

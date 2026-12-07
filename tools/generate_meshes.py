@@ -67,7 +67,9 @@ class Scene:
 
     def add(self, text): self.lines.append(text)
     def comment(self, text): self.lines += ["", *("# " + line for line in text.split("\n"))]
-    def light(self, p, intensity): self.add(f"light      {v3(p)}  {num(intensity)}")
+    def light(self, p, intensity, radius=0):
+        if radius: self.add(f"light      {v3(p)}  {num(intensity)}  {num(radius)}    # radius {num(radius)}: soft shadows")
+        else: self.add(f"light      {v3(p)}  {num(intensity)}")
     def plane(self, p, n, m): self.add(f"plane      {v3(p)}  {v3(n)}\n{m}")
 
     def triangle(self, a, b, c, m):
@@ -277,7 +279,7 @@ def teapot(args):
     from teapot_data import PATCHES, VERTICES
 
     s = Scene((1920, 1200), (4.6, 3.6, 7.4), (0.1, 1.0, 0), 27, 0.2)
-    s.light((-6, 9, 7), 0.75)
+    s.light((-6, 9, 7), 0.75, radius=0.8)
     s.light((7, 5, 3), 0.3)
 
     s.comment("A backdrop: a far wall lit only by ambient light.")
@@ -287,7 +289,7 @@ def teapot(args):
     tiles = (material((0.85, 0.83, 0.78), 0.3, 40, 0.15), material((0.22, 0.26, 0.36), 0.3, 40, 0.15))
     for i in range(-6, 6):
         for k in range(-6, 6):
-            s.add(f"box        {v3((i, -0.1, k))}  {v3((i + 1, 0, k + 1))}\n{tiles[(i + k) % 2]}")
+            s.add(f"box        {v3((i + 0.5, -0.05, k + 0.5))}  1 0.1 1  0 0 0\n{tiles[(i + k) % 2]}")
 
     # The data has z up; this scene has y up. Turn the teapot so its spout
     # points to the left and a little toward the camera, and make it 0.8
@@ -321,7 +323,8 @@ Utah teapot
 The most famous model in computer graphics, made by Martin Newell in 1975
 and drawn in countless papers since. It is defined by 32 curved Bezier
 patches; here each one is cut into a grid of flat triangles, {s.triangles} in
-all. Each triangle is flat, so the facets show on the curved body.
+all. Each triangle is flat, so the facets show on the curved body. The
+main light is large, so the shadow is soft.
 Made by tools/generate_meshes.py teapot --segments {n}
 Try:  build/raytrace input/gallery/teapot.txt -m normals""")
 

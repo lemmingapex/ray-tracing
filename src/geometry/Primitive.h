@@ -37,6 +37,11 @@ public:
     virtual AABB bounds() const = 0;
     virtual bool isBounded() const { return true; }
 
+    /// Whether the shape encloses a volume, with an inside and an outside.
+    /// Flat shapes (planes, triangles, disks, rectangles) don't: glass made
+    /// of them is a thin sheet, like a window pane, and doesn't bend light.
+    virtual bool isSolid() const { return true; }
+
     /// A copy of this shape moved, rotated and scaled by `t`.
     virtual std::unique_ptr<Primitive> transformed(const Similarity& t) const = 0;
 

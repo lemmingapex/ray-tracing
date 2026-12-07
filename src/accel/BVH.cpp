@@ -99,8 +99,12 @@ bool BVH::closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*
         const std::uint32_t index = stack[--top];
         const Node& node = nodes_[index];
         // tMax shrinks as hits are found, so boxes behind the current
-        // nearest hit are skipped automatically.
-        if (!node.box.hit(ray, invDir, tMin, tMax)) continue;
+        // nearest hit are skipped automatically. The box is tested a hair
+        // (a billionth) farther than tMax: a shape's t and its box's t are
+        // computed differently and can disagree in the last digits, and a
+        // shape hit at the same t as the nearest so far must still be seen,
+        // or the tie rule below could not apply.
+        if (!node.box.hit(ray, invDir, tMin, tMax + 1e-9 * tMax)) continue;
 
         if (node.count > 0) {
             for (std::uint32_t i = node.first; i < node.first + node.count; ++i) {

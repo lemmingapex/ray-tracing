@@ -10,8 +10,10 @@ void Scene::prepare(bool useBVH) {
     unindexed_.clear();
     indexedRank_.clear();
     unindexedRank_.clear();
+    hasTransparency_ = false;
     for (std::size_t i = 0; i < primitives.size(); ++i) {
         const Primitive* p = primitives[i].get();
+        if (p->material().transparency > 0.0) hasTransparency_ = true;
         if (useBVH && p->isBounded()) {
             indexed.push_back(p);
             indexedRank_.push_back(i);
@@ -29,9 +31,12 @@ Scene Scene::transformed(const Similarity& t) const {
     out.width = width;
     out.height = height;
     out.camera = camera.transformed(t);
-    for (const PointLight& light : lights) out.lights.push_back({t.point(light.position), light.intensity});
+    for (const Light& light : lights) {
+        out.lights.push_back({t.point(light.position), light.intensity, t.scale * light.radius});
+    }
     out.ambientIntensity = ambientIntensity;
     out.background = background;
+    out.gamma = gamma;
     for (const auto& p : primitives) out.primitives.push_back(p->transformed(t));
     return out;
 }

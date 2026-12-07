@@ -137,48 +137,98 @@ The point is inside the triangle exactly when `u ≥ 0`, `v ≥ 0` and
 The code returns early as soon as `u` or `v` shows a miss.
 → [Triangle.cpp](../src/geometry/Triangle.cpp); try [09_triangles.txt](../input/tutorial/09_triangles.txt) and [10_tunnel.txt](../input/tutorial/10_tunnel.txt), then the meshes [island.txt](../input/gallery/island.txt), [knot.txt](../input/gallery/knot.txt) and [teapot.txt](../input/gallery/teapot.txt), thousands of triangles each, made by [generate_meshes.py](../tools/generate_meshes.py)
 
-### Ellipsoid
-
-An ellipsoid is a sphere stretched by different amounts along three axes. In
-its own coordinate frame, with semi-axes `a`, `b` and `c`:
-
-```
-x²/a² + y²/b² + z²/c² = 1     ⇔     Xᵀ A X = 1,   A = diag(1/a², 1/b², 1/c²)
-```
-
-To rotate it, map world points into that frame with a rotation matrix `R`.
-That gives `(X − C)ᵀ Q (X − C) = 1` with `Q = Rᵀ A R`. Substituting the ray
-gives the same quadratic as for the sphere, with `Q` inserted into each dot
-product.
-
-The normal of a surface defined by an equation `f(X) = 0` is the *gradient*
-`∇f`. For an ellipsoid, the gradient is `2Q(X − C)`. It is **not** `X − C`;
-that shortcut only works for spheres. On an ellipsoid it puts the highlights
-and the shading in the wrong places:
-
-![Ellipsoids shaded with X − C as the normal (left, wrong) and with the gradient (right)](images/ellipsoid_normals.png)
-
-The red ball has equal semi-axes, so it is a sphere and looks the same in
-both pictures. Every stretched shape on the left has its shading and
-highlights in the wrong place.
-
-→ [Ellipsoid.cpp](../src/geometry/Ellipsoid.cpp); try [11_ellipsoids.txt](../input/tutorial/11_ellipsoids.txt), then [penguins.txt](../input/gallery/penguins.txt), built only from rotated ellipsoids
-
 ### Working in the shape's own frame
 
-The ellipsoid shows a trick that the remaining shapes rely on. A cylinder is
-easy to describe standing on the origin along the z axis: `x² + y² = r²`. A
-cylinder lying at an angle somewhere else is not. So instead of moving the
-shape's equation into the world, move the *ray* into the shape's frame:
-subtract the shape's origin, then rotate. Solve the easy problem there, and
-rotate the normal back to the world afterward.
+The remaining shapes rely on one trick. A cylinder is easy to describe
+standing on the origin along the z axis: `x² + y² = r²`. A cylinder lying at
+an angle somewhere else is not. So instead of moving the shape's equation
+into the world, move the *ray* into the shape's frame: subtract the shape's
+origin, then rotate. Solve the easy problem there, and rotate the normal back
+to the world afterward.
 
 The frame only rotates and shifts, without stretching, so lengths are the
 same in both frames. The `t` found in the shape's frame is the right `t` in
 the world too.
+
+A frame is made in one of two ways:
+
+- **From an axis**, for round shapes (cylinders, cones, tori, disks and
+  capsules). The frame's z axis points along the shape's axis; the other two
+  can point any way around it, because turning a round shape about its own
+  axis changes nothing.
+- **From three angles**, for shapes that need a full orientation (ellipsoids,
+  boxes and rectangles). The shape is turned by `rx` about the x axis, then
+  `ry` about y, then `rz` about z: the rotation matrix `Rz · Ry · Rx`, where
+  the rightmost matrix acts first. That matrix takes the shape's frame to the
+  world. The inverse of a rotation is its transpose, so going the other way
+  costs nothing extra.
+
 → [LocalFrame.h](../src/geometry/LocalFrame.h)
 
 ![A torus, cylinders, a cone, boxes and a sphere on a reflective floor](images/shapes.png)
+
+### Disk and rectangle
+
+Two flat shapes, each a piece of a plane. In its own frame a disk lies in the
+plane `z = 0`, and a rectangle in the plane `y = 0`. Hit the plane as in the
+plane section above, then keep the hit only if it is close enough to the
+center, `x² + y² ≤ r²` for the disk, or between the edges,
+`|x| ≤ w/2` and `|z| ≤ d/2` for the rectangle. The normal is the frame's z
+axis (disk) or y axis (rectangle). Like triangles, flat shapes have two
+sides and no inside.
+
+![Left: a round table, coins, rugs, a mirror and a picture made of disks and rectangles. Right: capsules: a pill, a standing one, a snake and an arch](images/more_shapes.png)
+→ [Disk.cpp](../src/geometry/Disk.cpp), [Rectangle.cpp](../src/geometry/Rectangle.cpp); try [11_disks_and_rectangles.txt](../input/tutorial/11_disks_and_rectangles.txt)
+
+### Box
+
+In its own frame a box is centered on the origin with its edges along the
+axes, which is what lets it be turned. There it is where three **slabs**
+overlap. A slab is the space between two parallel planes, such as
+`−eₓ ≤ x ≤ eₓ`. Along the ray, each slab is one interval of `t`, from where
+the ray enters it to where it leaves. The ray is inside the box where all
+three intervals overlap:
+
+```
+tNear = the largest of the three entry values
+tFar  = the smallest of the three exit values
+hit if tNear ≤ tFar
+```
+
+This is the same test the BVH (section 11) uses for its bounding boxes. The
+normal is along the axis on which the point is farthest out, relative to the
+box's size on that axis.
+→ [Box.cpp](../src/geometry/Box.cpp); try [12_boxes.txt](../input/tutorial/12_boxes.txt)
+
+### Ellipsoid
+
+An ellipsoid is a sphere stretched by different amounts along three axes,
+then turned. In its own frame, with radii `a`, `b` and `c`:
+
+```
+x²/a² + y²/b² + z²/c² = 1
+```
+
+Dividing `x` by `a`, `y` by `b` and `z` by `c` squashes this into the unit
+sphere, `x² + y² + z² = 1`. Squash the ray the same way, both its origin and
+its direction. The point at `t` on the squashed ray is then the squashed
+point at `t` on the original ray, so solving the sphere's quadratic for the
+squashed ray gives the ellipsoid's `t` directly. (The squashed direction is
+no longer unit length, which the quadratic's `a` term takes care of.)
+
+The normal of a surface defined by an equation `f(X) = 0` is the *gradient*
+`∇f`. For the ellipsoid in its frame, that is proportional to
+`(x/a², y/b², z/c²)`, rotated back to the world. It is **not** the direction
+from the center, `X − C`; that shortcut only works for spheres. On an
+ellipsoid it puts the highlights and the shading in the wrong places:
+
+![Ellipsoids shaded with X − C as the normal (left, wrong) and with the gradient (right)](images/ellipsoid_normals.png)
+
+The red ball has equal radii, so it is a sphere and looks the same in both
+pictures. Every stretched shape on the left has its shading and highlights
+in the wrong place.
+
+→ [Ellipsoid.cpp](../src/geometry/Ellipsoid.cpp); try [13_ellipsoids.txt](../input/tutorial/13_ellipsoids.txt), then [penguins.txt](../input/gallery/penguins.txt), built only from turned ellipsoids
 
 ### Cylinder
 
@@ -187,8 +237,8 @@ In its own frame the cylinder runs from `z = 0` to `z = h`. Its curved side is
 the ray gives a quadratic again. The solution describes an infinitely long
 cylinder, so a root only counts if its `z` is between `0` and `h`.
 
-The ends are disks: intersect the planes `z = 0` and `z = h`, and keep a hit
-only if `x² + y² ≤ r²` there. The visible hit is the nearest of the three
+The ends are disks, hit as in the disk section above: intersect the planes
+`z = 0` and `z = h`, and keep a hit only if `x² + y² ≤ r²` there. The visible hit is the nearest of the three
 surfaces.
 
 The normal depends on which surface the point is on. Comparing "exactly on the
@@ -196,7 +246,7 @@ side" would fail, because the hit point is only accurate to rounding, so the
 code picks the surface the point is *closest* to. On the side the normal
 points straight out from the axis, `(x, y, 0) / r`. On the ends it points
 along the axis.
-→ [Cylinder.cpp](../src/geometry/Cylinder.cpp); try [12_cylinders.txt](../input/tutorial/12_cylinders.txt)
+→ [Cylinder.cpp](../src/geometry/Cylinder.cpp); try [14_cylinders.txt](../input/tutorial/14_cylinders.txt)
 
 ### Cone
 
@@ -221,25 +271,24 @@ interesting:
 The side's normal is the gradient of `x² + y² − k² (h − z)²`, which is
 `(x, y, k² (h − z))` after dividing by 2. At the very tip it is zero, since no
 single direction is "out" at a point; the code points it along the axis.
-→ [Cone.cpp](../src/geometry/Cone.cpp); try [13_cones.txt](../input/tutorial/13_cones.txt)
+→ [Cone.cpp](../src/geometry/Cone.cpp); try [15_cones.txt](../input/tutorial/15_cones.txt)
 
-### Box
+### Capsule
 
-A box is where three **slabs** overlap. A slab is the space between two
-parallel planes, such as `−eₓ ≤ x ≤ eₓ`. Along the ray, each slab is one
-interval of `t`, from where the ray enters it to where it leaves. The ray is
-inside the box where all three intervals overlap:
+A capsule is every point within distance `r` of a line segment: a cylinder
+with a half ball on each end. In its own frame the segment runs from the
+origin up the z axis to `z = L`. The surface has three parts, and each is
+valid only in its own range of heights:
 
-```
-tNear = the largest of the three entry values
-tFar  = the smallest of the three exit values
-hit if tNear ≤ tFar
-```
+- the cylinder's side, `x² + y² = r²`, for `0 ≤ z ≤ L`;
+- a sphere of radius `r` around the origin, for `z ≤ 0`;
+- a sphere of radius `r` around `(0, 0, L)`, for `z ≥ L`.
 
-This is the same test the BVH (section 10) uses for its bounding boxes. The
-normal is along the axis on which the point is farthest out, relative to the
-box's size on that axis.
-→ [Box.cpp](../src/geometry/Box.cpp); try [14_boxes.txt](../input/tutorial/14_boxes.txt)
+The rest of each sphere lies inside the cylinder, where a hit would not be on
+the surface. The nearest valid hit of the three is the answer, whether the
+ray starts outside or, for glass, inside. The normal points away from the
+nearest point of the segment, `(0, 0, z)` with `z` kept between 0 and `L`.
+→ [Capsule.cpp](../src/geometry/Capsule.cpp); try [16_capsules.txt](../input/tutorial/16_capsules.txt)
 
 ### Torus
 
@@ -277,18 +326,18 @@ precautions:
 The normal points from the nearest point on the center circle to the surface
 point. The nearest point on the circle is straight out from the axis:
 `R · (x, y, 0) / ρ`.
-→ [Torus.cpp](../src/geometry/Torus.cpp), [Polynomial.cpp](../src/math/Polynomial.cpp); try [15_torus.txt](../input/tutorial/15_torus.txt)
+→ [Torus.cpp](../src/geometry/Torus.cpp), [Polynomial.cpp](../src/math/Polynomial.cpp); try [17_torus.txt](../input/tutorial/17_torus.txt)
 
 ## 5. The nearest hit
 
 To find what a ray sees, ask every object for its hit and keep the smallest
 `t`. Passing the best `t` so far as `tMax` lets each later object give up
-early. Section 10 shows how to avoid asking every object.
+early. Section 11 shows how to avoid asking every object.
 
 Two objects can be hit at exactly the same `t`: a ray through the edge two
 triangles share, or the spot where a box rests on the floor. Then the object
 listed first in the scene file wins. Without a fixed rule the winner would
-depend on the order the objects are tested in, and the BVH of section 10
+depend on the order the objects are tested in, and the BVH of section 11
 tests them in a different order from the plain loop, so turning it on would
 change a few pixels.
 → `Scene::closestHit` in [Scene.cpp](../src/scene/Scene.cpp)
@@ -353,6 +402,29 @@ surface it is on, and the image fills with black speckles. The fix is to start
 secondary rays a tiny distance `ε` off the surface, along the normal.
 → [Ray.h](../src/geometry/Ray.h), `offsetFromSurface` in [Renderer.cpp](../src/render/Renderer.cpp); try [04_shadows.txt](../input/tutorial/04_shadows.txt) and [05_two_lights.txt](../input/tutorial/05_two_lights.txt)
 
+### Soft shadows
+
+A point light has no size, so every point either sees it or doesn't, and
+shadow edges are sharp. A light with a radius is a ball. A point near the
+edge of a shadow sees part of the ball and not the rest, and gets part of
+its light: the soft edge called the **penumbra**. The farther the shadow is
+from the object casting it, the wider the penumbra.
+
+To measure how much of the light a point sees, send several shadow rays
+(16, or what `-s` says) to points spread over the disk the ball looks like
+from there, and average what gets through. The points form a sunflower
+spiral: point `k` of `n` is at radius `√((k + ½)/n)` times the light's
+radius, turned by `k` times the *golden angle* (about 137.5°) from the one
+before. That covers the disk evenly with no rows or columns. If every pixel
+used the same points, the penumbra would show as 16 overlapping sharp
+shadows, so the spiral is turned by a random angle for each ray from the
+camera. That trades the copies for fine noise, which anti-aliasing (`-a`)
+then averages away. The random numbers come from the pixel's position, so
+the picture is the same every run and with any number of threads.
+
+![The same scene lit by a point light (left) and by a ball of light of radius 1 (right): the shadows of the balls on posts grow softer the higher the ball](images/soft_shadows.png)
+→ `lightReaching` in [Renderer.cpp](../src/render/Renderer.cpp), [Random.h](../src/math/Random.h); try [19_soft_shadows.txt](../input/tutorial/19_soft_shadows.txt)
+
 ## 8. Reflections: where recursion comes in
 
 A mirror shows whatever a ray bouncing off it would see. So for a reflective
@@ -371,7 +443,56 @@ extra bounce allowed adds another copy of the scene between two mirrors:
 ![Objects between two facing mirrors, rendered with a limit of 1, 3 and 20 bounces](images/mirrors.png)
 → `traceRay` in [Renderer.cpp](../src/render/Renderer.cpp); try [06_mirrors.txt](../input/tutorial/06_mirrors.txt)
 
-## 9. From colors to pixels
+## 9. Glass: refraction
+
+Glass, water and diamond let light through, and bend it where it crosses
+their surface. How much a material bends light is its **refractive index**
+`n`: 1 for air, 1.33 for water, 1.5 for glass. A ray going from index `n₁`
+into index `n₂` follows **Snell's law**:
+
+```
+n₁ · sin θ₁ = n₂ · sin θ₂          θ = the angle between the ray and the normal
+```
+
+Going into glass the ray bends toward the normal; coming out it bends away.
+With unit vectors, and `η = n₁/n₂`, `cos θ₁ = −D·N`, the bent direction is
+
+```
+T = η·D + (η·cos θ₁ − cos θ₂)·N,     cos θ₂ = √(1 − η²·(1 − cos²θ₁))
+```
+
+If `η²·(1 − cos²θ₁)` is more than 1 there is no `θ₂`: the light can't get out
+and reflects back inside instead. This is **total internal reflection**, and
+it only happens going from a higher index into a lower one.
+
+Glass also reflects. How much depends on the angle: about 4% head on, and
+nearly all of it at a grazing angle. Look across a window at a steep angle
+and it becomes a mirror. Fresnel's equations give the fraction `F`, and the
+rest, `1 − F`, goes through. So a glass surface traces two rays, one
+reflected and one bent, and mixes them:
+
+```
+glass = F · traceRay(reflected) + (1 − F) · traceRay(bent)
+color = (1 − transparency) · localColor + transparency · (glass + highlight)
+```
+
+Whether the ray is going in or coming out decides which side is `n₁`. The
+normal tells: `traceRay` flips it to face the ray, and if it had to flip it,
+the ray was inside. Light going in takes on the glass's diffuse color, which
+is how colored glass works. Flat shapes (planes, triangles, disks and
+rectangles) have no inside, so they act as thin panes: the ray goes straight
+through, and only the reflection and the tint show.
+
+Shadow rays look past transparent objects and let through their share of the
+light, so glass casts a lighter shadow, and colored glass a colored one. Real
+glass also bends the light on its way to the floor and focuses it into
+bright spots (*caustics*). Following light from the lamp like that is beyond
+a ray tracer that only traces from the eye.
+
+![A clear glass ball, a turned cube of green glass, a flattened drop of water and a thin blue pane on a checkerboard](images/glass.png)
+→ `fresnel`, `refract` and `traceRay` in [Renderer.cpp](../src/render/Renderer.cpp); try [20_glass.txt](../input/tutorial/20_glass.txt), then [marbles.txt](../input/gallery/marbles.txt)
+
+## 10. From colors to pixels
 
 ### Anti-aliasing
 
@@ -380,6 +501,24 @@ center?" That makes edges jagged ("jaggies"). With `-a N` we trace an `N × N`
 grid of rays spread across each pixel and average them. An edge pixel half
 covered by an object then gets a color halfway between the object and the
 background.
+
+### Gamma
+
+The renderer adds up light the way light adds up: two lights give twice the
+light, and the numbers are proportional to the amount of light. A screen
+shows the value `v` (from 0 to 1) at about `v^2.2` of its full brightness,
+which is close to how eyes judge brightness: a doubling of light looks like
+one equal step. Written as they are, the computed values come out too dark
+in the mid-tones, and shading falls off into shadow too soon.
+
+The fix is **gamma encoding**: raise each value to the power `1/2.2` as the
+image is finished, and the screen's curve then gives back the light that was
+computed. A scene asks for it with `gamma 2.2`. Its colors are then amounts
+of light, so a color picked by eye on screen is raised to the power 2.2 when
+it is put in the scene file.
+
+![The same scene without gamma encoding (left) and with it (right). Each tile gives out twice the light of the one to its left.](images/gamma.png)
+→ `Image::encodeGamma` in [Image.cpp](../src/image/Image.cpp); try [18_gamma.txt](../input/tutorial/18_gamma.txt)
 
 ### Writing the image
 
@@ -397,7 +536,7 @@ the raw pixels, but it opens in any image viewer or browser.
 
 → [Image.cpp](../src/image/Image.cpp), [Png.cpp](../src/image/Png.cpp)
 
-## 10. Making it fast
+## 11. Making it fast
 
 ### Bounding volume hierarchy (BVH)
 
@@ -418,7 +557,9 @@ Two further tricks help:
   first. Once it finds a hit at distance `t`, any box farther than `t` is
   skipped.
 - **Early exit for shadows.** Shadow rays stop at the *first* hit they find,
-  because any hit means the point is in shadow.
+  because any hit means the point is in shadow. (In a scene with glass, a
+  shadow ray has to look past each transparent object it meets, so it asks
+  for the nearest hit again and again instead.)
 
 The tree is built by sorting objects along the box's longest axis and
 splitting at the median. On `input/bench/many_spheres.txt` it makes

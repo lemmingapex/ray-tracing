@@ -1,13 +1,14 @@
 # Ice cream
 #
 # A cone pointing down: a cone record's apex can be anywhere, not just on top.
-# The scoops are spheres that overlap the cone and each other.
+# The scoops are spheres that overlap the cone and each other. The lamp is
+# a large light, so the shadow on the wall is soft.
 
 resolution 1200 1600
 eye        1.8 3 6
 screen     1.2867 2.4879 5.1879   0.4947 0 -0.1484   -0.0342 0.6783 -0.1141
 ambient    0.3
-light      -3 7 5  0.7
+light      -3 7 5  0.7  0.5    # radius 0.5: soft shadows
 
 # A pastel table and wall.
 plane     0 0 0  0 1 0

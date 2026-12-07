@@ -1,0 +1,50 @@
+# 16. Capsules
+#
+# A capsule is every point within some distance of a line segment: a cylinder
+# with a half-ball on each end. In its own frame the segment runs up the z
+# axis, and the surface is the cylinder's side (for heights along the segment)
+# plus a sphere at each end (for heights beyond it). Its normal points away
+# from the nearest point of the segment.
+# Try:  build/raytrace input/tutorial/16_capsules.txt -m normals
+
+resolution 1280 800
+eye        0.6 3 8
+screen     0.0366 2.4321 7.1422   1.0384 0 -0.0519   -0.0082 0.6286 -0.1646
+ambient    0.25
+light      -4 8 6  0.75
+
+# Floor and back wall.
+plane     0 0 0  0 1 0
+0.7 0.7 0.72  0.7 0.7 0.72  0 1
+plane     0 0 -4  0 0 1
+0.35 0.4 0.5  0.35 0.4 0.5  0 1
+
+# Each capsule is given by the two ends of its center line and a radius.
+# A pill lying on the floor:
+capsule   -2.9 0.3 0.8  -1.5 0.3 1.4  0.3
+0.9 0.85 0.2  0.9 0.85 0.2  0.6 80
+
+# One standing up.
+capsule   -1.4 0.35 -1  -1.4 1.75 -1  0.35
+0.85 0.2 0.15  0.85 0.2 0.15  0.5 60
+
+# Capsules that share an end join without a seam, which makes them good
+# for arms, legs and anything bendy. A snake of five:
+capsule   0.2 0.25 1.6  0.9 0.25 0.9  0.25
+0.3 0.65 0.35  0.3 0.65 0.35  0.4 40
+capsule   0.9 0.25 0.9  1.4 0.25 1.5  0.25
+0.3 0.65 0.35  0.3 0.65 0.35  0.4 40
+capsule   1.4 0.25 1.5  2.1 0.25 0.8  0.25
+0.3 0.65 0.35  0.3 0.65 0.35  0.4 40
+capsule   2.1 0.25 0.8  2.6 0.6 1.2  0.25
+0.3 0.65 0.35  0.3 0.65 0.35  0.4 40
+capsule   2.6 0.6 1.2  2.7 1 1  0.25
+0.3 0.65 0.35  0.3 0.65 0.35  0.4 40
+
+# An arch: three capsules meeting at two corners.
+capsule   0.4 0.2 -1.6  0.4 1.8 -1.6  0.2
+0.3 0.45 0.9  0.3 0.45 0.9  0.5 60
+capsule   0.4 1.8 -1.6  2 1.8 -1.6  0.2
+0.3 0.45 0.9  0.3 0.45 0.9  0.5 60
+capsule   2 1.8 -1.6  2 0.2 -1.6  0.2
+0.3 0.45 0.9  0.3 0.45 0.9  0.5 60

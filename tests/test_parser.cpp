@@ -84,13 +84,37 @@ TEST(parser_records_come_in_any_order) {
     CHECK_NEAR(s.ambientIntensity, 0.0, 0);
 }
 
-TEST(parser_layout_is_free_form_except_reflectivity) {
+TEST(parser_layout_is_free_form_except_optional_values) {
     // Values may be split across lines arbitrarily...
-    const Scene s = parse(std::string(kHeader) + "ellipsoid 0 0 0\n1 2 3 45\n 10 1 0 0\n0 1 0\n0.5\n10\n");
+    const Scene s = parse(std::string(kHeader) + "ellipsoid 0 0 0\n1 2 3 45\n 10 0 1 0 0\n0 1 0\n0.5\n10\n");
     CHECK_EQ(s.primitives.size(), 1u);
     // ...and since the 9th material value is only read from the same line as
     // the 8th, a value on the next line is never mistaken for it.
     CHECK_NEAR(s.primitives[0]->material().reflectivity, 0.0, 0);
+}
+
+TEST(parser_reads_gamma_soft_lights_and_glass) {
+    const Scene s = parse(std::string(kHeader) +
+                          "gamma 2.2\n"
+                          "light 0 9 0  0.5  0.75\n"
+                          "sphere 0 0 0 1\n"
+                          "1 1 1  0 0 0  0.5 200  0 0.9 1.5\n"
+                          "sphere 0 0 3 1\n"
+                          "1 1 1  0 0 0  0.5 200  0.25\n");
+    CHECK_NEAR(s.gamma, 2.2, 0);
+    CHECK_NEAR(s.lights[0].radius, 0.0, 0);  // the header's light is a point
+    CHECK_NEAR(s.lights[1].intensity, 0.5, 0);
+    CHECK_NEAR(s.lights[1].radius, 0.75, 0);
+    const Material& glass = s.primitives[0]->material();
+    CHECK_NEAR(glass.reflectivity, 0.0, 0);
+    CHECK_NEAR(glass.transparency, 0.9, 0);
+    CHECK_NEAR(glass.refractiveIndex, 1.5, 0);
+    const Material& mirror = s.primitives[1]->material();
+    CHECK_NEAR(mirror.reflectivity, 0.25, 0);
+    CHECK_NEAR(mirror.transparency, 0.0, 0);
+    CHECK_NEAR(mirror.refractiveIndex, 1.0, 0);
+    // Without a gamma record, the values are written as they are.
+    CHECK_NEAR(parse(kHeader).gamma, 1.0, 0);
 }
 
 TEST(parser_comments_planes_lights_and_reflectivity) {
@@ -114,17 +138,27 @@ TEST(parser_reads_shape_words) {
                           "torus     0 0 0  0 1 0  2 0.5     1 1 1 0 0 0 0 1\n"
                           "cylinder  0 0 0  0 2 0  1         1 1 1 0 0 0 0 1\n"
                           "cone      0 0 0  0 2 0  1         1 1 1 0 0 0 0 1\n"
-                          "box       0 0 0  1 2 3            1 1 1 0 0 0 0 1 0.5\n"
+                          "box       0.5 1 1.5  1 2 3  0 0 0  1 1 1 0 0 0 0 1 0.5\n"
                           "sphere    0 0 0  1                1 1 1 0 0 0 0 1\n"
                           "plane     0 0 0  0 1 0            1 1 1 0 0 0 0 1\n"
-                          "light     0 9 0  0.4\n");
-    CHECK_EQ(s.primitives.size(), 6u);
+                          "light     0 9 0  0.4\n"
+                          "disk      0 1 0  0 1 0  2         1 1 1 0 0 0 0 1\n"
+                          "rectangle 0 0 0  4 2  0 0 0       1 1 1 0 0 0 0 1\n"
+                          "capsule   0 0 0  0 2 0  0.5       1 1 1 0 0 0 0 1\n"
+                          "ellipsoid 0 0 0  3 1 1  0 90 0    1 1 1 0 0 0 0 1\n");
+    CHECK_EQ(s.primitives.size(), 10u);
     CHECK_EQ(s.lights.size(), 2u);
     CHECK_NEAR(s.primitives[3]->material().reflectivity, 0.5, 0);
-    // The box's corners come through: it spans (0,0,0)-(1,2,3).
+    // The box's center and size come through: it spans (0,0,0)-(1,2,3).
     const AABB box = s.primitives[3]->bounds();
     CHECK_VEC_NEAR(box.lo, Point3(0, 0, 0), 1e-12);
     CHECK_VEC_NEAR(box.hi, Point3(1, 2, 3), 1e-12);
+    const AABB rectangle = s.primitives[7]->bounds();  // 4 along x, 2 along z
+    CHECK_VEC_NEAR(rectangle.hi, Point3(2, 0, 1), 1e-12);
+    const AABB capsule = s.primitives[8]->bounds();
+    CHECK_VEC_NEAR(capsule.hi, Point3(0.5, 2.5, 0.5), 1e-12);
+    const AABB ellipsoid = s.primitives[9]->bounds();  // turned 90 about y: long along z
+    CHECK_VEC_NEAR(ellipsoid.hi, Point3(1, 1, 3), 1e-12);
 }
 
 TEST(parser_rejects_invalid_shapes) {
@@ -134,7 +168,10 @@ TEST(parser_rejects_invalid_shapes) {
     expectError(std::string(kHeader) + "torus 0 0 0 0 0 1 2 0" + m, 6, "torus minor radius must be greater than 0");
     expectError(std::string(kHeader) + "cylinder 1 1 1 1 1 1 1" + m, 6, "cylinder base and top must differ");
     expectError(std::string(kHeader) + "cone 0 0 0 0 1 0 -1" + m, 6, "cone base radius must be greater than 0");
-    expectError(std::string(kHeader) + "box 0 0 0 1 0 1" + m, 6, "box corners must differ in x, y and z");
+    expectError(std::string(kHeader) + "box 0 0 0 1 0 1 0 0 0" + m, 6, "box height (y) must be greater than 0");
+    expectError(std::string(kHeader) + "disk 0 0 0 0 0 0 1" + m, 6, "disk normal must not be zero");
+    expectError(std::string(kHeader) + "rectangle 0 0 0 1 -1 0 0 0" + m, 6, "rectangle depth (z) must be greater than 0");
+    expectError(std::string(kHeader) + "capsule 1 2 3 1 2 3 1" + m, 6, "capsule ends must differ");
 }
 
 TEST(parser_error_unknown_record) {
@@ -174,10 +211,17 @@ TEST(parser_error_invalid_values) {
     // A negative radius would still "work" (the math only uses r^2), so it
     // must be rejected explicitly.
     expectError(std::string(kHeader) + "sphere 0 0 0 -2\n", 6, "sphere radius must be greater than 0");
-    expectError(std::string(kHeader) + "ellipsoid 0 0 0 1 -1 1 0 0\n", 6, "semi-axis y must be greater than 0");
+    expectError(std::string(kHeader) + "ellipsoid 0 0 0 1 -1 1 0 0 0\n", 6, "ellipsoid radius y must be greater than 0");
     expectError(std::string(kHeader) + "sphere 0 0 0 1\n1 1 1 1 1 1 1 1 1.5\n", 7, "reflectivity must be between 0 and 1");
     expectError(std::string(kHeader) + "plane 0 0 0 0 0 0\n", 6, "plane normal must not be zero");
     expectError(std::string(kHeader) + "light 0 0 0 -1\n", 6, "light intensity must not be negative");
+    expectError(std::string(kHeader) + "light 0 0 0 1 -1\n", 6, "light radius must not be negative");
+    expectError(std::string(kHeader) + "gamma 0\n", 6, "gamma must be greater than 0");
+    expectError(std::string(kHeader) + "gamma 2.2\ngamma 2.2\n", 7, "'gamma' appears twice");
+    const std::string sphere = std::string(kHeader) + "sphere 0 0 0 1\n1 1 1 1 1 1 1 1 ";
+    expectError(sphere + "0 1.5 1.5\n", 7, "transparency must be between 0 and 1");
+    expectError(sphere + "0 0.5\n", 7, "transparency must be followed by a refractive index on the same line");
+    expectError(sphere + "0 0.5 0\n", 7, "refractive index must be greater than 0");
 }
 
 TEST(load_missing_file) {

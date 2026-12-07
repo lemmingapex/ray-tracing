@@ -1,11 +1,10 @@
-# 12. Cylinders
+# 14. Cylinders
 #
 # Cylinders here can point any way, which would make their equation messy.
-# So the renderer moves the ray into the cylinder's own frame instead, where
-# the cylinder stands on the origin along z. There, the curved side is just
-# x^2 + y^2 = r^2 (a circle's equation: z doesn't appear), cut off at the
-# two ends, and the ends are flat disks.
-# Try:  build/raytrace input/tutorial/12_cylinders.txt -m normals
+# In the cylinder's own frame it stands on the origin along z, and there the
+# curved side is just x^2 + y^2 = r^2 (a circle's equation: z doesn't
+# appear), cut off at the two ends. The ends are flat disks.
+# Try:  build/raytrace input/tutorial/14_cylinders.txt -m normals
 #       (the curved sides shade smoothly; each flat end is one color)
 
 resolution 1280 800

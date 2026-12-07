@@ -102,10 +102,12 @@ but looks odd, because real mirrors always absorb a little light.
 4. **Fuzzy reflections.** Add a small random offset to the bounced direction,
    and trace several bounced rays per hit, averaging them. The mirror ball
    becomes brushed metal. What happens to the running time?
-5. **Refraction (a bigger project).** Glass bends light as it enters and
-   leaves. Look up Snell's law, and add a `transparency` and a `refractiveIndex`
-   to the material. You'll need to know whether the ray is entering or leaving
-   the shape; the dot product of the ray and the outward normal, before any flipping, tells you.
+5. **Refraction.** Glass bends light as it enters and leaves. Look up
+   Snell's law, and add a `transparency` and a `refractiveIndex` to the
+   material. You'll need to know whether the ray is entering or leaving the
+   shape; the dot product of the ray and the outward normal, before any
+   flipping, tells you. [Chapter 14](14-glass.md) builds this step by step;
+   try it on your own first.
 
 <details>
 <summary>Hint for 1</summary>

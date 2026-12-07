@@ -1,0 +1,53 @@
+# 18. Gamma
+#
+# The renderer adds up light the way light adds up, so the values it computes
+# are proportional to the amount of light. Screens show a value v as about
+# v^2.2 of their brightest light. The 'gamma 2.2' record undoes that: each
+# value is raised to the power 1/2.2 as the image is finished, and the screen
+# then shows the light that was computed.
+# To compare, delete the gamma line: the tiles bunch up into black on the
+# left, and the shading on the balls turns harsh.
+
+resolution 1280 800
+eye        0 2.6 8
+screen     -0.4892 2.0931 7.0854   0.9783 0 0   0 0.5981 -0.1271
+ambient    0.02
+gamma      2.2
+light      -6 6 4  1
+
+# Floor and back wall. Every color here is an amount of light, so a color
+# picked by eye on screen is converted first: it is raised to the power
+# 2.2. The floor is 0.6^2.2 = 0.325, which shows as 0.6.
+plane     0 0 0  0 1 0
+0.325 0.325 0.3494  0.325 0.325 0.3494  0 1
+plane     0 0 -4  0 0 1
+0.0993 0.1332 0.2176  0.0993 0.1332 0.2176  0 1
+
+# Three matte balls lit from the left. With gamma, light fades into
+# shadow over the whole half of the ball that faces away; without it,
+# the dark half seems to start much sooner.
+sphere    -2.2 0.8 -0.6  0.8
+0.6994 0.0474 0.029  0.6994 0.0474 0.029  0.25 30
+sphere    0 0.8 -0.6  0.8
+0.6994 0.6994 0.6994  0.6994 0.6994 0.6994  0.25 30
+sphere    2.2 0.8 -0.6  0.8
+0.0474 0.1726 0.6994  0.0474 0.1726 0.6994  0.25 30
+
+# A row of tiles that glow by themselves (only ambient light, scaled so
+# that ka * Ia is the tile's value). Each gives out twice the light of
+# the one before: 1/64, 1/32 ... 1. Eyes see each doubling as an equal
+# step, and with gamma the row looks like even steps of gray.
+box       -2.4 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  0.7812 0.7812 0.7812  0 1
+box       -1.6 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  1.5625 1.5625 1.5625  0 1
+box       -0.8 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  3.125 3.125 3.125  0 1
+box       0 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  6.25 6.25 6.25  0 1
+box       0.8 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  12.5 12.5 12.5  0 1
+box       1.6 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  25 25 25  0 1
+box       2.4 0.03 1.6  0.7 0.06 0.7  0 0 0
+0 0 0  50 50 50  0 1

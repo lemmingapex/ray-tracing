@@ -1,10 +1,10 @@
-# 13. Cones
+# 15. Cones
 #
 # Like a cylinder, a cone is solved in its own frame. There its radius
 # shrinks steadily from the base to the tip, which gives another quadratic.
 # That equation also describes a second, upside-down cone above the tip
 # (squaring loses the sign), so hits with the wrong height are thrown away.
-# Try:  build/raytrace input/tutorial/13_cones.txt -m normals
+# Try:  build/raytrace input/tutorial/15_cones.txt -m normals
 
 resolution 1280 800
 eye        0.4 2.8 8

@@ -56,13 +56,20 @@ everything inside it. Also called an AABB (axis-aligned bounding box).
 A tree of [bounding boxes](#bounding-box): each box contains the boxes, or
 shapes, below it. A ray skips any branch whose box it misses, so it only tests
 the shapes near its path. It turns "test every shape" into roughly "test a
-few dozen". → [How it works §10](how-it-works.md#bounding-volume-hierarchy-bvh)
+few dozen". → [How it works §11](how-it-works.md#bounding-volume-hierarchy-bvh)
 
 ### Camera ray
 
 A ray from the eye through a pixel; also called a primary ray. All other
 rays ([shadow rays](#shadow-ray), reflected rays) start where a camera ray hit
 something. → [Chapter 2](build-your-own/02-camera.md)
+
+### Caustic
+
+A bright pattern made where glass, water or a curved mirror focuses light,
+such as the spot of light under a glass of water. Following it needs rays
+traced from the lights, as in [path tracing](#path-tracing); a Whitted ray
+tracer can't. → [Chapter 14](build-your-own/14-glass.md#glass-shadows)
 
 ### Cross product
 
@@ -108,15 +115,16 @@ of view is like a wide-angle lens; a narrow one is like a telephoto lens.
 
 Surfaces reflect more light at grazing angles than head-on, which is why a
 lake reflects the far shore but you can see into the water at your feet.
-Schlick's formula is a common approximation.
-→ [Chapter 8, exercise 3](build-your-own/08-reflections.md#exercises)
+Fresnel's equations give the exact amount; Schlick's formula is a common
+approximation. → [Chapter 14](build-your-own/14-glass.md#how-much-is-reflected)
 
 ### Gamma
 
-The curve image files use to map stored values to brightness, spacing byte
-values evenly for the eye rather than for physical light. Lighting is
-computed in linear values, which should be gamma-encoded before saving.
-→ [Chapter 9](build-your-own/09-antialiasing.md#gamma)
+The exponent of the curve a screen applies to the values it shows: a value
+`v` gives out about `v^2.2` of the screen's full light. Lighting is computed
+in amounts of light, which are raised to the power `1/2.2` before saving
+(*gamma encoding*), so the screen shows the light that was computed.
+→ [Chapter 12](build-your-own/12-gamma.md)
 
 ### Hit
 
@@ -144,13 +152,21 @@ Mixing two values in a given proportion: `a·(1 − s) + b·s`, which is `a` at
 A coordinate system attached to a shape, in which the shape is in a simple
 standard position (say, a cylinder along the z-axis). Rays are moved into it,
 solved there, and the answer moved back.
-→ [How it works §4](how-it-works.md#working-in-the-shapes-own-frame)
+→ [Chapter 11](build-your-own/11-frames.md),
+[How it works §4](how-it-works.md#working-in-the-shapes-own-frame)
 
 ### Material
 
 What a surface is made of, as far as lighting is concerned: its color and
 how strong its ambient, diffuse, specular and mirror reflections are.
 → [Chapter 5](build-your-own/05-phong.md#materials)
+
+### Monte Carlo sampling
+
+Estimating something that is hard to compute exactly, such as how much of a
+large light a point can see, by averaging random samples. The answer is
+noisy, and the noise shrinks with the square root of the number of samples.
+→ [Chapter 13](build-your-own/13-soft-shadows.md#counting-rays)
 
 ### NaN
 
@@ -175,12 +191,13 @@ A ray-tracing method that follows light bouncing randomly between all
 surfaces, averaging many samples per pixel. It produces soft shadows, light
 bleeding from one surface onto another, and other effects the
 [Phong model](#phong-reflection-model) only approximates.
-→ [Chapter 11](build-your-own/11-next-steps.md#projects)
+→ [Chapter 15](build-your-own/15-next-steps.md#projects)
 
 ### Penumbra
 
 The soft edge of a shadow, where part of a light is hidden. Point lights
-can't produce it; lights with a size can.
+can't produce it; lights with a size can. See also [umbra](#umbra).
+→ [Chapter 13](build-your-own/13-soft-shadows.md#umbra-and-penumbra)
 
 ### Phong reflection model
 
@@ -197,7 +214,8 @@ color by tracing one or more rays through it.
 ### Point light
 
 A light that shines from a single point equally in all directions. Simple to
-compute, but its shadows have perfectly sharp edges.
+compute, but its shadows have perfectly sharp edges. Giving the light a
+radius softens them ([penumbra](#penumbra)).
 
 ### Ray
 
@@ -218,8 +236,15 @@ mirror reflects, with a depth limit to stop it.
 ### Refraction
 
 Light bending as it passes from one material into another, such as air into
-glass, following Snell's law.
-→ [Chapter 8, exercise 5](build-your-own/08-reflections.md#exercises)
+glass, following [Snell's law](#snells-law).
+→ [Chapter 14](build-your-own/14-glass.md)
+
+### Refractive index
+
+How much slower light travels in a material than in a vacuum: 1 for air
+(nearly), 1.33 for water, 1.5 for glass, 2.42 for diamond. The bigger the
+difference between two materials, the more light bends crossing from one to
+the other. → [Chapter 14](build-your-own/14-glass.md#snells-law)
 
 ### Shadow acne
 
@@ -238,11 +263,30 @@ the point is in shadow for that light.
 The exponent of the specular term. Higher values make a smaller, sharper
 highlight, as on polished surfaces.
 
+### Snell's law
+
+`n1 · sin θ1 = n2 · sin θ2`: how far light bends crossing between materials
+with [refractive indices](#refractive-index) `n1` and `n2`, where the angles
+are measured from the normal. → [Chapter 14](build-your-own/14-glass.md#snells-law)
+
 ### Specular highlight
 
 The bright spot on a shiny surface, where light reflects toward the eye. The
 specular term of the [Phong model](#phong-reflection-model).
 → [Chapter 5](build-your-own/05-phong.md#specular)
+
+### Total internal reflection
+
+When light inside glass or water meets the surface at too steep an angle to
+get out, [Snell's law](#snells-law) has no answer and all of the light
+reflects back inside. It keeps light inside optical fibers.
+→ [Chapter 14](build-your-own/14-glass.md#total-internal-reflection)
+
+### Umbra
+
+The part of a shadow where all of the light is hidden, inside the
+[penumbra](#penumbra).
+→ [Chapter 13](build-your-own/13-soft-shadows.md#umbra-and-penumbra)
 
 ### Whitted ray tracing
 

@@ -1,11 +1,13 @@
 # Build your own ray tracer
 
-This tutorial builds a ray tracer from an empty file in ten steps. Each step
-is a complete program of a few hundred lines that you can compile, run and
-change. Each one adds a single idea to the one before. By the end you have
-this picture, made by about 400 lines of C++ you understand line by line:
+This tutorial builds a ray tracer from an empty file in fourteen steps. Each
+step is a complete program of a few hundred lines that you can compile, run
+and change. Each one adds a single idea to the one before. After ten steps
+you have a complete ray tracer of about 400 lines; four more add shapes
+turned to any angle, gamma, soft shadows and glass. By the end you have this
+picture, made by about 600 lines of C++ you understand line by line:
 
-![Spheres, a mirror ball and a gold pyramid on a polished floor, with shadows and reflections](images/step10.png)
+![Spheres, a mirror ball, a glass ball, a gold pyramid, a turned crate and an egg on a polished floor, with soft shadows and reflections](images/step14.png)
 
 The main program in this repository (in [src/](../../src/)) is the same ray
 tracer grown up: more shapes, a scene file format, a speed-up structure and
@@ -67,15 +69,24 @@ explains the terms.
 | 8 | [Reflections](08-reflections.md) | Recursion: rays that spawn rays | [08_reflections.cpp](../../steps/08_reflections.cpp) |
 | 9 | [Anti-aliasing](09-antialiasing.md) | Sampling: many rays per pixel | [09_antialiasing.cpp](../../steps/09_antialiasing.cpp) |
 | 10 | [Triangles](10-triangles.md) | The Möller–Trumbore test; building models from triangles | [10_triangles.cpp](../../steps/10_triangles.cpp) |
-| 11 | [Where to go next](11-next-steps.md) | How the full program in `src/` extends each step, and projects to try | |
+| 11 | [Shapes in their own frames](11-frames.md) | Turning vectors, frames, boxes and ellipsoids | [11_frames.cpp](../../steps/11_frames.cpp) |
+| 12 | [Gamma](12-gamma.md) | Amounts of light versus screen values | [12_gamma.cpp](../../steps/12_gamma.cpp) |
+| 13 | [Soft shadows](13-soft-shadows.md) | Lights with a size; random sampling and noise | [13_soft_shadows.cpp](../../steps/13_soft_shadows.cpp) |
+| 14 | [Glass](14-glass.md) | Snell's law, total internal reflection and Fresnel | [14_glass.cpp](../../steps/14_glass.cpp) |
+| 15 | [Where to go next](15-next-steps.md) | How the full program in `src/` extends each step, and projects to try | |
 
-![The ten steps, from a color gradient to the finished scene](images/steps.png)
+Chapters 1 to 10 make a complete ray tracer. Chapters 11 to 14 each add one
+feature to it. Their ideas hardly depend on each other, so you can read them
+in any order, though each program starts from the one before.
+
+![The fourteen steps, from a color gradient to the finished scene](images/steps.png)
 
 ## Afterwards
 
 - [How the ray tracer works](../how-it-works.md) explains the full program's
-  algorithm, including the shapes this tutorial leaves out (ellipsoids,
-  cylinders, cones, boxes and tori) and the BVH that makes big scenes fast.
+  algorithm, including the shapes this tutorial leaves out (disks,
+  rectangles, cylinders, cones, capsules and tori) and the BVH that makes big
+  scenes fast.
 - [input/tutorial/](../../input/tutorial/) has scenes for the full program
   that show each idea on its own; try them with the render modes (`-m`).
 - [Further reading](../further-reading.md) lists books, free online material and the

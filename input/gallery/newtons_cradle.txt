@@ -1,15 +1,16 @@
 # Newton's cradle
 #
-# Mirror balls hung from a frame by thin cylinders. Each ball reflects its
-# neighbors, which reflect it back: the reflections inside reflections are
-# limited by the -d option.
+# Mirror balls hung by thin cylinders from a frame of capsules. Each ball
+# reflects its neighbors, which reflect it back: the reflections inside
+# reflections are limited by the -d option. The lamp is a large light, so
+# the shadows are soft.
 # Try:  build/raytrace input/gallery/newtons_cradle.txt -a 3 -d 10
 
 resolution 1920 1200
 eye        2.8 3 7.5
 screen     1.9601 2.4886 6.8254   1.0323 0 -0.3854   -0.0415 0.6784 -0.1111
 ambient    0.25
-light      -3 8 6  0.7
+light      -3 8 6  0.7  0.6    # radius 0.6: soft shadows
 
 # A wooden desk.
 plane     0 0 0  0 1 0
@@ -20,29 +21,22 @@ plane     0 0 -4  0 0 1
 0.75 0.72 0.65  0.75 0.72 0.65  0 1
 
 # The base.
-box       -2.5 0 -1.1  2.5 0.2 1.1
+box       0 0.1 0  5 0.2 2.2  0 0 0
 0.12 0.12 0.12  0.12 0.12 0.12  0.5 60  0.2
 
-# The frame: two bars across the top on four legs.
-cylinder  -2.2 3.2 -0.8  2.2 3.2 -0.8  0.05
+# The frame: two bars across the top on four legs, all capsules. Where two
+# capsules meet, their rounded ends overlap and make a smooth joint.
+capsule   -2.2 3.2 -0.8  2.2 3.2 -0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-cylinder  -2.2 0.2 -0.8  -2.2 3.2 -0.8  0.05
+capsule   -2.2 0.2 -0.8  -2.2 3.2 -0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-sphere    -2.2 3.2 -0.8  0.05
+capsule   2.2 0.2 -0.8  2.2 3.2 -0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-cylinder  2.2 0.2 -0.8  2.2 3.2 -0.8  0.05
+capsule   -2.2 3.2 0.8  2.2 3.2 0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-sphere    2.2 3.2 -0.8  0.05
+capsule   -2.2 0.2 0.8  -2.2 3.2 0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-cylinder  -2.2 3.2 0.8  2.2 3.2 0.8  0.05
-0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-cylinder  -2.2 0.2 0.8  -2.2 3.2 0.8  0.05
-0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-sphere    -2.2 3.2 0.8  0.05
-0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-cylinder  2.2 0.2 0.8  2.2 3.2 0.8  0.05
-0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
-sphere    2.2 3.2 0.8  0.05
+capsule   2.2 0.2 0.8  2.2 3.2 0.8  0.05
 0.6 0.6 0.62  0.6 0.6 0.62  0.7 150  0.3
 
 # Five balls on V-shaped strings. They touch, so each ball is exactly one

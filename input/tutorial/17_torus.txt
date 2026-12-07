@@ -1,11 +1,11 @@
-# 15. Torus
+# 17. Torus
 #
 # A torus (a doughnut) is the hardest shape here. Substituting the ray into
 # its equation gives a quartic: a polynomial with t to the fourth power, which
 # can have four answers, because a line can pass through the tube four
 # times. Solving it takes a much longer formula than a quadratic, done
 # carefully so rounding errors don't lose hits.
-# Try:  build/raytrace input/tutorial/15_torus.txt -m normals
+# Try:  build/raytrace input/tutorial/17_torus.txt -m normals
 
 resolution 1280 800
 eye        0.5 3 8.5

@@ -1,5 +1,5 @@
 #pragma once
-// Mat3: a minimal 3x3 matrix, just enough to rotate and scale ellipsoids.
+// Mat3: a minimal 3x3 matrix, just enough to turn shapes and scenes.
 
 #include <cmath>
 
@@ -34,6 +34,15 @@ struct Mat3 {
         Mat3 r;
         r.m[0][0] = c;  r.m[0][2] = s;
         r.m[2][0] = -s; r.m[2][2] = c;
+        return r;
+    }
+
+    /// Rotation by `radians` about the z axis.
+    static Mat3 rotationZ(double radians) {
+        const double c = std::cos(radians), s = std::sin(radians);
+        Mat3 r;
+        r.m[0][0] = c; r.m[0][1] = -s;
+        r.m[1][0] = s; r.m[1][1] = c;
         return r;
     }
 

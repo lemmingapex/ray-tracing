@@ -1,13 +1,16 @@
 # Gyroscope
 #
-# Three tori at right angles around a mirrored ball, on a brass stand. The
-# rings are tilted by giving each torus a slanted axis.
+# Three tori at right angles around a glass ball, on a brass stand. The
+# rings are tilted by giving each torus a slanted axis. The brass axle runs
+# through the ball, and the glass bends it: inside, it looks thicker and
+# out of line with the ends that stick out. The lamp is a large light, so
+# the shadows are soft.
 
 resolution 1600 1600
 eye        3.5 3.6 7.5
 screen     2.8164 3.0912 6.8036   0.5889 0 -0.2748   -0.0522 0.638 -0.1118
 ambient    0.25
-light      -4 9 6  0.75
+light      -4 9 6  0.75  0.6    # radius 0.6: soft shadows
 
 # A dark, reflective table top.
 plane     0 0 0  0 1 0
@@ -30,8 +33,8 @@ torus     0 2.4 0  0.0936 0.8836 0.4587  1.75 0.08
 torus     0 2.4 0  -0.3136 -0.4111 0.8559  1.5 0.08
 0.2 0.35 0.85  0.2 0.35 0.85  0.8 120  0.25
 
-# The rotor: a polished ball on an axle.
+# The rotor: a glass ball on an axle.
 sphere    0 2.4 0  0.55
-0.6 0.6 0.65  0.6 0.6 0.65  0.9 300  0.6
+0.95 0.97 1  0.05 0.05 0.05  0.9 300  0  0.9 1.5
 cylinder  0.4548 2.9961 -1.2411  -0.4548 1.8039 1.2411  0.05
 0.8 0.6 0.25  0.8 0.6 0.25  0.8 150  0.3

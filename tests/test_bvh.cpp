@@ -32,8 +32,8 @@ std::vector<std::unique_ptr<Primitive>> randomPrimitives(int count, unsigned see
                 break;
             }
             default:
-                prims.push_back(std::make_unique<Ellipsoid>(c, Vec3(size(rng), size(rng), size(rng)), angle(rng),
-                                                            angle(rng), Material{}));
+                prims.push_back(std::make_unique<Ellipsoid>(c, Vec3(size(rng), size(rng), size(rng)),
+                                                            Vec3(angle(rng), angle(rng), angle(rng)), Material{}));
         }
     }
     return prims;
@@ -128,10 +128,11 @@ TEST(scene_with_and_without_bvh_agree) {
 }
 
 TEST(exact_ties_go_to_the_primitive_listed_first) {
-    // Copies of one triangle are hit at exactly the same t. Whichever order
-    // they are tested in, the copy listed first in the scene must win, or
-    // the BVH would change the picture. Spheres around them make the tree
-    // visit the copies in an order unlike the list.
+    // Copies of one triangle, slid along their own plane, are all hit at
+    // t = 10, give or take rounding. Of those hit at the very nearest t, the
+    // copy listed first in the scene must win whichever order they are
+    // tested in, or the BVH would change the picture. Spheres around them
+    // make the tree visit the copies in an order unlike the list.
     auto build = [](bool useBVH) {
         auto scene = std::make_unique<Scene>();
         for (auto& p : randomPrimitives(60, 3)) scene->primitives.push_back(std::move(p));

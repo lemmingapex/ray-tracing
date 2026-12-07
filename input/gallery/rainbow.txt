@@ -2,12 +2,13 @@
 #
 # Seven nested tori, half buried in the ground, with clouds of spheres at the
 # ends. Shapes can overlap freely: whatever a ray hits first is what it sees.
+# The sun is a large light, so the shadows are soft.
 
 resolution 1920 1080
 eye        0 2.6 13
 screen     -0.6471 2.2054 12.0117   1.2941 0 0   0 0.7276 -0.0224
 ambient    0.3
-light      2 10 12  0.6
+light      2 10 12  0.6  1.2    # radius 1.2: soft shadows
 
 # Ground.
 plane     0 0 0  0 1 0

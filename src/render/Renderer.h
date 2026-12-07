@@ -5,6 +5,7 @@
 #include <string>
 
 #include "image/Image.h"
+#include "math/Random.h"
 #include "scene/Scene.h"
 
 namespace rt {
@@ -25,7 +26,8 @@ bool parseRenderMode(const std::string& name, RenderMode& mode);
 struct RenderOptions {
     RenderMode mode = RenderMode::Full;
     int samplesPerAxis = 1;   // anti-aliasing: N x N rays per pixel
-    int maxDepth = 5;         // how many mirror bounces to follow
+    int maxDepth = 5;         // how many mirror bounces and glass crossings to follow
+    int shadowSamples = 16;   // shadow rays per light with a radius (soft shadows)
     int threads = 0;          // 0 = one per CPU core
 };
 
@@ -34,17 +36,20 @@ struct RenderStats {
     std::uint64_t primaryRays = 0;
     std::uint64_t shadowRays = 0;
     std::uint64_t reflectionRays = 0;
+    std::uint64_t refractionRays = 0;
     int threadsUsed = 0;
 
-    std::uint64_t totalRays() const { return primaryRays + shadowRays + reflectionRays; }
+    std::uint64_t totalRays() const { return primaryRays + shadowRays + reflectionRays + refractionRays; }
 };
 
 /// Renders a prepared scene (see Scene::prepare) into a new image.
 Image render(const Scene& scene, const RenderOptions& options, RenderStats* stats = nullptr);
 
 /// The color seen along a single ray -- the heart of the ray tracer.
-/// `depth` counts reflection bounces so far. Exposed for tests.
+/// `depth` counts bounces and glass crossings so far. `random` places the
+/// shadow rays of soft shadows; without one they use a fixed pattern.
+/// Exposed for tests.
 Color traceRay(const Scene& scene, const Ray& ray, const RenderOptions& options, int depth = 0,
-               RenderStats* counters = nullptr);
+               RenderStats* counters = nullptr, Random* random = nullptr);
 
 }  // namespace rt

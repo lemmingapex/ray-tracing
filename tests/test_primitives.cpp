@@ -110,7 +110,7 @@ TEST(triangle_normal_is_unit_and_perpendicular) {
 // ---- Ellipsoid ------------------------------------------------------------
 
 TEST(ellipsoid_axis_aligned_hits) {
-    const Ellipsoid e(Point3(0, 0, 0), Vec3(3, 2, 1), 0, 0, kMat);
+    const Ellipsoid e(Point3(0, 0, 0), Vec3(3, 2, 1), Vec3(0), kMat);
     auto hitX = e.intersect(Ray{Point3(-10, 0, 0), Vec3(1, 0, 0)}, 0, kInf);
     auto hitY = e.intersect(Ray{Point3(0, -10, 0), Vec3(0, 1, 0)}, 0, kInf);
     auto hitZ = e.intersect(Ray{Point3(0, 0, -10), Vec3(0, 0, 1)}, 0, kInf);
@@ -121,7 +121,7 @@ TEST(ellipsoid_axis_aligned_hits) {
 }
 
 TEST(ellipsoid_with_equal_axes_matches_sphere) {
-    const Ellipsoid e(Point3(1, 2, 3), Vec3(1.5), 33, -71, kMat);
+    const Ellipsoid e(Point3(1, 2, 3), Vec3(1.5), Vec3(33, -71, 10), kMat);
     const Sphere s(Point3(1, 2, 3), 1.5, kMat);
     const Ray r{Point3(-4, 0, 1), normalize(Vec3(5, 2.2, 2.1))};
     const auto te = e.intersect(r, 0, kInf), ts = s.intersect(r, 0, kInf);
@@ -137,17 +137,16 @@ TEST(ellipsoid_normal_is_gradient_not_radial) {
     // proportional to (x/a^2, y/b^2, 0), NOT to the radial vector (x, y, 0).
     // Using the radial vector is a tempting shortcut that shades ellipsoids wrongly.
     const double a = 4, b = 1;
-    const Ellipsoid e(Point3(0, 0, 0), Vec3(a, b, 1), 0, 0, kMat);
+    const Ellipsoid e(Point3(0, 0, 0), Vec3(a, b, 1), Vec3(0), kMat);
     const Point3 p(a / std::sqrt(2.0), b / std::sqrt(2.0), 0);
     const Vec3 expected = normalize(Vec3(p.x / (a * a), p.y / (b * b), 0));
     CHECK_VEC_NEAR(e.normalAt(p), expected, 1e-12);
 }
 
 TEST(ellipsoid_rotation_matches_convention) {
-    // A cigar along x, rotated by phi = 90 degrees. With R = RotY(phi), a
-    // world point X is on the surface when R*X is on the axis-aligned shape;
-    // RotY(90) maps world z onto local x, so the long axis now lies along z.
-    const Ellipsoid e(Point3(0, 0, 0), Vec3(3, 1, 1), 0, 90, kMat);
+    // A cigar along x, turned 90 degrees about y. That turn carries the x
+    // axis onto -z, so the long axis now lies along z.
+    const Ellipsoid e(Point3(0, 0, 0), Vec3(3, 1, 1), Vec3(0, 90, 0), kMat);
     const auto alongZ = e.intersect(Ray{Point3(0, 0, -10), Vec3(0, 0, 1)}, 0, kInf);
     const auto alongX = e.intersect(Ray{Point3(-10, 0, 0), Vec3(1, 0, 0)}, 0, kInf);
     CHECK(alongZ && alongX);
@@ -155,8 +154,20 @@ TEST(ellipsoid_rotation_matches_convention) {
     if (alongX) CHECK_NEAR(*alongX, 9.0, 1e-9);
 }
 
+TEST(ellipsoid_turns_about_x_before_y) {
+    // A cigar along y. Turning 90 degrees about x lays it along z; turning
+    // that 90 degrees about y swings it round to x. (Turning about y first
+    // would leave it along y, and then x would lay it along z.)
+    const Ellipsoid e(Point3(0, 0, 0), Vec3(1, 3, 1), Vec3(90, 90, 0), kMat);
+    const auto alongX = e.intersect(Ray{Point3(-10, 0, 0), Vec3(1, 0, 0)}, 0, kInf);
+    const auto alongZ = e.intersect(Ray{Point3(0, 0, -10), Vec3(0, 0, 1)}, 0, kInf);
+    CHECK(alongX && alongZ);
+    if (alongX) CHECK_NEAR(*alongX, 7.0, 1e-9);
+    if (alongZ) CHECK_NEAR(*alongZ, 9.0, 1e-9);
+}
+
 TEST(ellipsoid_bounds_contain_surface) {
-    const Ellipsoid e(Point3(1, -2, 0.5), Vec3(3, 1, 0.5), 30, 60, kMat);
+    const Ellipsoid e(Point3(1, -2, 0.5), Vec3(3, 1, 0.5), Vec3(30, 60, 15), kMat);
     const AABB box = e.bounds();
     // Shoot rays from the center in many directions; every surface point
     // must lie inside the box, and the box should be tight.
@@ -205,12 +216,12 @@ TEST(transformed_primitives_are_hit_at_scaled_distance) {
 
     const Sphere sphere(Point3(0.2, -0.1, 0.3), 1.0, kMat);
     const Triangle triangle(Point3(-1, -1, 0.5), Point3(2, -1, 0), Point3(0, 2, 0.2), kMat);
-    const Ellipsoid ellipsoid(Point3(0, 0.1, 0), Vec3(2, 1, 0.5), 30, -50, kMat);
+    const Ellipsoid ellipsoid(Point3(0, 0.1, 0), Vec3(2, 1, 0.5), Vec3(30, -50, 20), kMat);
     const Plane plane(Point3(0, 0, 0.7), Vec3(0.1, 0.2, 1), kMat);
     const Torus torus(Point3(0, 0.1, 0), Vec3(0.3, 1, 0.2), 1.5, 0.5, kMat);
     const Cylinder cylinder(Point3(0, -1, 0), Point3(0.2, 1, 0.3), 0.8, kMat);
     const Cone cone(Point3(0, -1, 0), Point3(0, 1.5, 0.2), 1.0, kMat);
-    const Box box(Point3(-1, -1, -1), Point3(1, 0.8, 0.5), kMat);
+    const Box box(Point3(0, -0.1, -0.25), Vec3(2, 1.8, 1.5), Vec3(10, 20, 30), kMat);
     const Primitive* shapes[] = {&sphere, &triangle, &ellipsoid, &plane, &torus, &cylinder, &cone, &box};
 
     const Ray ray{Point3(0.1, 0.2, -6), normalize(Vec3(0.02, -0.03, 1))};
@@ -230,12 +241,12 @@ TEST(transformed_primitives_are_hit_at_scaled_distance) {
 }
 
 TEST(transformed_ellipsoid_bounds_stay_tight) {
-    // The scene format describes an ellipsoid's orientation with only two
-    // angles; check the general-rotation path end to end.
+    // Turn and shrink a cigar-shaped ellipsoid: its tip must be where the
+    // turn puts it, and still inside its bounding box.
     Similarity t;
     t.rotation = Mat3::rotation(Vec3(1, 1, 1), 0.9);
     t.scale = 0.5;
-    const Ellipsoid e(Point3(0, 0, 0), Vec3(4, 1, 1), 0, 0, kMat);
+    const Ellipsoid e(Point3(0, 0, 0), Vec3(4, 1, 1), Vec3(0), kMat);
     const auto copy = e.transformed(t);
     // The long axis (x) now points along t.rotation * x; the surface is 2 away.
     const Vec3 longAxis = t.direction(Vec3(1, 0, 0));

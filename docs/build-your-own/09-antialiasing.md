@@ -65,7 +65,8 @@ While we're making images look right: our color values are *linear*.
 Doubling a value means twice the light. Image files, though, are normally
 read as **sRGB**, where the byte values are spaced to match how eyes judge
 brightness, not physical light. Treating linear values as sRGB makes
-mid-tones too dark and soft shading look harsh. Exercise 3 fixes that.
+mid-tones too dark and soft shading look harsh. [Chapter 12](12-gamma.md)
+fixes that.
 
 ## Exercises
 
@@ -73,10 +74,7 @@ mid-tones too dark and soft shading look harsh. Exercise 3 fixes that.
    difference?
 2. **Jittered sampling.** Instead of the center of each cell, use a random
    point inside it. Compare a close-up of an edge with the grid version.
-3. **Gamma correction.** Before converting to a byte, raise each channel to
-   the power 1/2.2 (`std::pow(value, 1 / 2.2)`). Compare the shadows and
-   the falloff on the balls. You may want to dim the ambient terms afterwards.
-4. **Adaptive sampling.** Most pixels are nowhere near an edge, and nine rays
+3. **Adaptive sampling.** Most pixels are nowhere near an edge, and nine rays
    give the same answer as one. Trace the four corners of each pixel first,
    and only take more samples if they disagree by more than some threshold.
 
@@ -95,13 +93,4 @@ more.
 then use `(j + random01(rng)) / kSamples`. Jittering turns regular patterns
 of error into slight noise, which the eye finds less distracting than
 patterns.
-</details>
-
-<details>
-<summary>Hint for 3</summary>
-
-Gamma brightens the mid-tones a lot: `0.2` becomes about `0.48`. The dark
-sides of the balls and the shadows lighten the most. Many renderers do all
-their math in linear values and apply gamma only when writing the file, as
-here.
 </details>

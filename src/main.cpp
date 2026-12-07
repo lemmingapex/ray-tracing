@@ -24,7 +24,8 @@ Options:
   -o, --output FILE        Output PNG file; .png is added if missing
   -r, --resolution WxH     Override the scene's resolution, e.g. 256x256
   -a, --aa N               Anti-aliasing: N x N rays per pixel (default 1)
-  -d, --depth N            Max mirror-reflection bounces (default 5)
+  -d, --depth N            Max bounces off mirrors and through glass (default 5)
+  -s, --shadow-rays N      Shadow rays per light with a radius (default 16)
   -m, --mode MODE          What to render (default full):
                              flat     visible object's color, no lighting
                              local    Phong lighting, no shadows
@@ -94,6 +95,8 @@ Arguments parseArguments(int argc, char** argv) {
             args.render.samplesPerAxis = parsePositiveInt(value(), arg);
         } else if (arg == "-d" || arg == "--depth") {
             args.render.maxDepth = parseNonNegativeInt(value(), arg);
+        } else if (arg == "-s" || arg == "--shadow-rays") {
+            args.render.shadowSamples = parsePositiveInt(value(), arg);
         } else if (arg == "-m" || arg == "--mode") {
             const std::string v = value();
             if (!rt::parseRenderMode(v, args.render.mode)) usageError("unknown mode '" + v + "'");

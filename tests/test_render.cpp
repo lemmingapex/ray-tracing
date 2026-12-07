@@ -4,7 +4,9 @@
 #include <random>
 #include <string>
 
+#include "geometry/Box.h"
 #include "geometry/Plane.h"
+#include "geometry/Rectangle.h"
 #include "geometry/Sphere.h"
 #include "geometry/Triangle.h"
 #include "math/Mat3.h"
@@ -233,6 +235,116 @@ TEST(depth_mode_orders_by_distance) {
     CHECK(img.at(1, 0).x > 0.1 && img.at(1, 0).x < 0.5);
 }
 
+TEST(gamma_encodes_the_finished_image) {
+    // A one-pixel view of a wall lit only by ambient light of 0.25. With
+    // gamma 2 the pixel holds 0.25^(1/2) = 0.5; the debugging views are not
+    // colors and are left alone.
+    Scene s;
+    s.width = s.height = 1;
+    s.camera = {Point3(0, 0, 1), Point3(-0.5, -0.5, 0), Vec3(1, 0, 0), Vec3(0, 1, 0)};
+    s.ambientIntensity = 0.25;
+    s.gamma = 2.0;
+    s.primitives.push_back(std::make_unique<Plane>(Point3(0, 0, -1), Vec3(0, 0, 1), matte(Color(0.0), Color(1.0))));
+    s.prepare();
+    RenderOptions o;
+    CHECK_NEAR(render(s, o).at(0, 0).x, 0.5, 1e-12);
+    o.mode = RenderMode::Normals;
+    CHECK_NEAR(render(s, o).at(0, 0).z, 1.0, 1e-12);  // normal (0, 0, 1) -> blue 1, not encoded
+}
+
+namespace {
+
+Material glass(double refractiveIndex, const Color& tint = Color(1.0)) {
+    Material m = matte(tint);
+    m.transparency = 1.0;
+    m.refractiveIndex = refractiveIndex;
+    return m;
+}
+
+/// A wall at z = 0 that glows red for x < 0 and green for x > 0 (ambient
+/// light only), for looking at through glass.
+Scene splitWall() {
+    Scene s;
+    s.ambientIntensity = 1.0;
+    s.primitives.push_back(std::make_unique<Rectangle>(Point3(-5, 0, 0), 10.0, 10.0, Vec3(90, 0, 0),
+                                                       matte(Color(0.0), Color(1, 0, 0))));
+    s.primitives.push_back(std::make_unique<Rectangle>(Point3(5, 0, 0), 10.0, 10.0, Vec3(90, 0, 0),
+                                                       matte(Color(0.0), Color(0, 1, 0))));
+    return s;
+}
+
+}  // namespace
+
+TEST(glass_ball_loses_four_percent_at_each_surface) {
+    // Head on, glass of index 1.5 reflects ((1.5 - 1) / (1.5 + 1))^2 = 4% at
+    // each surface, going in and coming out, and lets the rest through
+    // unbent. So the wall behind is seen at 0.96^2 of its brightness, tinted
+    // by the glass. Light reflected off the back surface and then off the
+    // front one heads for the wall again: another 0.04^2 of that. (Bouncing
+    // around more needs more than the 5 bounces allowed.)
+    Scene s = splitWall();
+    s.primitives.push_back(std::make_unique<Sphere>(Point3(2, 0, 3), 1.0, glass(1.5, Color(1, 0.5, 1))));
+    s.prepare();
+    RenderOptions o;
+    const Color seen = traceRay(s, Ray{Point3(2, 0, 10), Vec3(0, 0, -1)}, o);
+    CHECK_NEAR(seen.y, 0.96 * 0.96 * 0.5 * (1 + 0.04 * 0.04), 1e-9);
+    CHECK_NEAR(seen.x, 0.0, 1e-12);
+}
+
+TEST(glass_slab_bends_light_and_a_pane_does_not) {
+    // A ray slanting down to the right reaches the wall at x = 0.05, on the
+    // green side. A slab of glass 1 thick on the way bends it toward the
+    // slab's normal while inside: by Snell's law it then moves sideways
+    // 0.195 per unit of depth instead of 0.3, and lands at x = -0.055, on
+    // the red side. A pane (a flat rectangle) is a thin sheet and doesn't
+    // bend it.
+    const Vec3 d = normalize(Vec3(0.3, 0, -1));
+    const Ray ray{Point3(0.05 - 0.3 * 5, 0, 5), d};
+    RenderOptions o;
+
+    Scene slab = splitWall();
+    slab.primitives.push_back(std::make_unique<Box>(Point3(0, 0, 1.5), Vec3(10, 10, 1), Vec3(0), glass(1.5)));
+    slab.prepare();
+    const Color throughSlab = traceRay(slab, ray, o);
+    CHECK(throughSlab.x > 0.8 && throughSlab.y < 0.1);
+
+    Scene pane = splitWall();
+    pane.primitives.push_back(std::make_unique<Rectangle>(Point3(0, 0, 1.5), 10.0, 10.0, Vec3(90, 0, 0), glass(1.5)));
+    pane.prepare();
+    const Color throughPane = traceRay(pane, ray, o);
+    CHECK(throughPane.y > 0.8 && throughPane.x < 0.1);
+}
+
+TEST(clear_glass_with_index_one_casts_no_shadow) {
+    // Glass that bends nothing reflects nothing (Fresnel gives 0 when both
+    // sides have the same index), so all the light gets through it.
+    Scene s = floorScene(Point3(0, 10, 0));
+    s.primitives.push_back(std::make_unique<Sphere>(Point3(0, 5, 0), 1.0, glass(1.0)));
+    s.prepare();
+    RenderOptions o;
+    CHECK_NEAR(traceRay(s, Ray{Point3(0, 0.5, 0), Vec3(0, -1, 0)}, o).x, 1.1, 1e-9);
+}
+
+TEST(soft_shadow_edges_are_partly_lit) {
+    // A ball 1 across, 5 above the floor, under a light 10 up. With a point
+    // light the floor 0.5 from the center line is in full shadow, and 1.6
+    // away it is fully lit. A light of radius 1.5 is partly hidden from both:
+    // they get some, but not all, of its light.
+    auto brightness = [](double lightRadius, double x) {
+        Scene s = floorScene(Point3(0, 10, 0));
+        s.lights[0].radius = lightRadius;
+        s.primitives.push_back(std::make_unique<Sphere>(Point3(0, 5, 0), 0.5, matte(Color(1.0))));
+        s.prepare();
+        RenderOptions o;
+        Random random(1);
+        return traceRay(s, downAt(x, 0), o, 0, nullptr, &random).x - 0.1;  // without the ambient light
+    };
+    CHECK_NEAR(brightness(0.0, 0.5), 0.0, 1e-12);
+    CHECK(brightness(0.0, 1.6) > 0.98);
+    const double inside = brightness(1.5, 0.5), outside = brightness(1.5, 1.6);
+    CHECK(inside > 0.05 && inside < outside && outside < 0.95);
+}
+
 TEST(render_requires_prepare) {
     Scene s = floorScene(Point3(0, 1, 0));
     CHECK_THROWS(render(s, RenderOptions{}), std::logic_error);
@@ -240,7 +352,8 @@ TEST(render_requires_prepare) {
 
 TEST(render_is_deterministic_across_threads_and_bvh) {
     // Threading and the BVH are optimizations: the image must not change.
-    for (const char* name : {"bench/cube_of_spheres.txt", "tutorial/10_tunnel.txt", "tutorial/11_ellipsoids.txt"}) {
+    for (const char* name : {"bench/cube_of_spheres.txt", "tutorial/10_tunnel.txt", "tutorial/13_ellipsoids.txt",
+                             "tutorial/20_glass.txt"}) {
         const Image reference = renderFile(kInputDir + name, 48, /*useBVH=*/false, /*threads=*/1);
         CHECK_EQ(meanDifference(reference, renderFile(kInputDir + name, 48, true, 1)), 0.0);
         CHECK_EQ(meanDifference(reference, renderFile(kInputDir + name, 48, true, 7)), 0.0);

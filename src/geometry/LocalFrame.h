@@ -2,11 +2,17 @@
 // LocalFrame: a shape's own coordinate system.
 //
 // A torus is easiest to describe lying flat around the z axis, centered at
-// the origin; a cylinder standing on the origin along z; a box centered on
-// the origin with edges along the axes. Rather than solving for each shape
-// in an arbitrary position and orientation, we move the *ray* into the
-// shape's frame, solve the easy problem there, and rotate the answer (the
-// normal) back. This is called working in "object space".
+// the origin; a cylinder standing on the origin along z; a box or an
+// ellipsoid centered on the origin with its axes along x, y and z. Rather
+// than solving for each shape in an arbitrary position and orientation, we
+// move the *ray* into the shape's frame, solve the easy problem there, and
+// rotate the answer (the normal) back. This is called working in "object
+// space".
+//
+// A frame can be made two ways:
+//   - alongZ(origin, axis), for round shapes, which only need an axis;
+//   - rotated(origin, angles), for shapes that need a full orientation:
+//     the shape is turned about x, then about y, then about z.
 //
 // The frame is a rotation plus an origin, so lengths are unchanged: a ray's
 // t is the same in both frames, and no conversion is needed for distances.
@@ -30,12 +36,21 @@ public:
     /// A frame at `origin` whose axes match the world's.
     static LocalFrame at(const Point3& origin) { return {origin, Mat3::identity()}; }
 
+    /// A frame at `origin` turned by `degrees.x` about the x axis, then by
+    /// `degrees.y` about the y axis, then by `degrees.z` about the z axis.
+    /// The turns are about the world's fixed axes, in that order.
+    static LocalFrame rotated(const Point3& origin, const Vec3& degrees);
+
     Ray toLocal(const Ray& ray) const {
         return {worldToLocal_ * (ray.origin - origin_), worldToLocal_ * ray.direction};
     }
     Point3 pointToLocal(const Point3& p) const { return worldToLocal_ * (p - origin_); }
     Vec3 directionToWorld(const Vec3& d) const { return localToWorld_ * d; }
     Point3 pointToWorld(const Point3& p) const { return origin_ + localToWorld_ * p; }
+
+    const Point3& origin() const { return origin_; }
+    /// The frame's x (0), y (1) or z (2) axis, as a unit vector in world space.
+    Vec3 axis(int i) const { return {localToWorld_.m[0][i], localToWorld_.m[1][i], localToWorld_.m[2][i]}; }
 
     /// World-space bounding box of the local box [lo, hi].
     AABB boundsOf(const Point3& lo, const Point3& hi) const;
@@ -68,6 +83,16 @@ inline LocalFrame LocalFrame::alongZ(const Point3& origin, const Vec3& axis) {
         m.m[2][j] = w[j];
     }
     return {origin, m};
+}
+
+inline LocalFrame LocalFrame::rotated(const Point3& origin, const Vec3& degrees) {
+    // Turning about x first, then y, then z is the product Rz * Ry * Rx (the
+    // rightmost matrix acts first). That maps local to world; the inverse,
+    // world to local, is its transpose.
+    const Mat3 localToWorld = Mat3::rotationZ(degreesToRadians(degrees.z)) *
+                              Mat3::rotationY(degreesToRadians(degrees.y)) *
+                              Mat3::rotationX(degreesToRadians(degrees.x));
+    return {origin, localToWorld.transposed()};
 }
 
 inline AABB LocalFrame::boundsOf(const Point3& lo, const Point3& hi) const {

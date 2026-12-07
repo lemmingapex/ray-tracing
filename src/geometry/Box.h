@@ -5,12 +5,12 @@
 
 namespace rt {
 
-/// A solid rectangular box. The scene file gives two opposite corners, so
-/// boxes start out with edges along the world axes; transformed() can turn
-/// them to any orientation.
+/// A solid rectangular box: `size` wide along its own x axis, tall along y
+/// and deep along z, centered on `center`, and turned by `rotationDegrees`
+/// about x, then y, then z (see LocalFrame::rotated).
 class Box final : public Primitive {
 public:
-    Box(const Point3& corner1, const Point3& corner2, const Material& material);
+    Box(const Point3& center, const Vec3& size, const Vec3& rotationDegrees, const Material& material);
 
     std::optional<double> intersect(const Ray& ray, double tMin, double tMax) const override;
     Vec3 normalAt(const Point3& p) const override;

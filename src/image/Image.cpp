@@ -13,6 +13,13 @@ Image::Image(int width, int height) : width_(width), height_(height) {
     pixels_.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), Color(0.0));
 }
 
+void Image::encodeGamma(double gamma) {
+    const double exponent = 1.0 / gamma;
+    for (Color& c : pixels_) {
+        for (int i = 0; i < 3; ++i) c[i] = c[i] > 0.0 ? std::pow(c[i], exponent) : 0.0;
+    }
+}
+
 std::uint8_t Image::toByte(double value) {
     // 1.0 maps to 255; round to nearest; NaN becomes 0 rather than garbage.
     if (!(value > 0.0)) return 0;

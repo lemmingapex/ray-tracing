@@ -1,0 +1,58 @@
+# 8. Telephoto camera
+#
+# The same scene as 07_camera_wide.txt, seen through a narrow 12 degree field
+# of view from much farther back, like a zoom lens. Distant posts now look
+# almost as big as near ones, and the row looks squeezed together: the
+# "compression" of telephoto photographs. Only the eye and screen records
+# differ between the two files.
+
+resolution 1280 800
+eye        6.7775 1.6161 23.726
+screen     6.3773 1.4895 22.797   0.3267 0 -0.0799   -0.0011 0.2102 -0.0044
+ambient    0.25
+light      5 8 6  0.75
+
+# Floor.
+plane     0 0 0  0 1 0
+0.6 0.6 0.6  0.6 0.6 0.6  0 1
+
+# A ball in front, and a row of posts 2 units apart going back. Each
+# post is a stack of three balls.
+sphere    0.8 0.5 2  0.5
+0.85 0.2 0.15  0.85 0.2 0.15  0.5 60
+sphere    -0.8 0.35 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 1.05 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 1.75 0  0.35
+0.9 0.7 0.2  0.9 0.7 0.2  0.3 30
+sphere    -0.8 0.35 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 1.05 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 1.75 -2  0.35
+0.3 0.7 0.3  0.3 0.7 0.3  0.3 30
+sphere    -0.8 0.35 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 1.05 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 1.75 -4  0.35
+0.2 0.5 0.9  0.2 0.5 0.9  0.3 30
+sphere    -0.8 0.35 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 1.05 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 1.75 -6  0.35
+0.7 0.3 0.8  0.7 0.3 0.8  0.3 30
+sphere    -0.8 0.35 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 1.05 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 1.75 -8  0.35
+0.9 0.5 0.2  0.9 0.5 0.2  0.3 30
+sphere    -0.8 0.35 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30
+sphere    -0.8 1.05 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30
+sphere    -0.8 1.75 -10  0.35
+0.3 0.8 0.8  0.3 0.8 0.8  0.3 30

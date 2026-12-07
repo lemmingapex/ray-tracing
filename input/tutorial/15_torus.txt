@@ -1,0 +1,38 @@
+# 15. Torus
+#
+# A torus (a doughnut) is the hardest shape here. Substituting the ray into
+# its equation gives a quartic: a polynomial with t to the fourth power, which
+# can have four answers, because a line can pass through the tube four
+# times. Solving it takes a much longer formula than a quadratic, done
+# carefully so rounding errors don't lose hits.
+# Try:  build/raytrace input/tutorial/15_torus.txt -m normals
+
+resolution 1280 800
+eye        0.5 3 8.5
+screen     -0.0513 2.4548 7.6198   1.0391 0 -0.0367   -0.0052 0.6326 -0.1487
+ambient    0.25
+light      -4 8 6  0.75
+
+# Floor and back wall.
+plane     0 0 0  0 1 0
+0.7 0.7 0.72  0.7 0.7 0.72  0 1
+plane     0 0 -4  0 0 1
+0.35 0.4 0.5  0.35 0.4 0.5  0 1
+
+# Each torus is given by its center, the axis its ring goes around, the
+# ring's radius and the tube's radius. One standing up, facing the camera,
+# with a ball behind it that shows through the hole:
+torus     -0.2 1.35 -0.6  0 0 1  1 0.32
+0.9 0.55 0.1  0.9 0.55 0.1  0.6 80
+sphere    -0.2 1.35 -2.2  0.45
+0.2 0.45 0.9  0.2 0.45 0.9  0.5 60
+
+# One lying flat on the floor, with a ball in its hole.
+torus     -2.6 0.25 0.8  0 1 0  0.75 0.25
+0.2 0.65 0.35  0.2 0.65 0.35  0.5 60
+sphere    -2.6 0.4 0.8  0.4
+0.85 0.15 0.12  0.85 0.15 0.12  0.6 80
+
+# One tilted, floating.
+torus     2.3 1.2 0.4  1 1 0.6  0.7 0.2
+0.7 0.3 0.8  0.7 0.3 0.8  0.6 80

@@ -1,0 +1,40 @@
+# Mirror spheres
+#
+# Four touching mirror balls in a colorful room. Look into the gap between
+# them: each ball reflects the others, which reflect it back, and the
+# reflections shrink forever. How far they go depends on the -d option.
+# Try:  build/raytrace input/gallery/mirror_spheres.txt -d 2
+#       build/raytrace input/gallery/mirror_spheres.txt -d 30 -a 3
+
+resolution 1600 1600
+eye        0 0.15 3.1
+screen     -0.364 -0.2619 2.1188   0.7279 0 0   0 0.7271 -0.0352
+ambient    0.3
+light      0.5 1.2 4  0.6
+
+# A room with six colored walls. They have only ambient color, so they
+# look evenly lit from every angle.
+plane     0 -6 0  0 1 0
+0 0 0  3 2.8333 2.5  0 1
+plane     0 6 0  0 -1 0
+0 0 0  1 1.5 3  0 1
+plane     -6 0 0  1 0 0
+0 0 0  3 1 0.8333  0 1
+plane     6 0 0  -1 0 0
+0 0 0  0.8333 2.5 1.1667  0 1
+plane     0 0 -6  0 0 1
+0 0 0  3.1667 2.6667 0.6667  0 1
+plane     0 0 8  0 0 -1
+0 0 0  2 1 2.5  0 1
+
+# Four mirror balls, each touching the other three: their centers are
+# the corners of a regular tetrahedron with edges 2 long. The camera looks
+# straight into the gap between the front three.
+sphere    0 0 -1.2247  1
+0.02 0.02 0.02  0.02 0.02 0.02  0.8 400  0.92
+sphere    0.2989 -1.1154 0.4082  1
+0.02 0.02 0.02  0.02 0.02 0.02  0.8 400  0.92
+sphere    -1.1154 0.2989 0.4082  1
+0.02 0.02 0.02  0.02 0.02 0.02  0.8 400  0.92
+sphere    0.8165 0.8165 0.4082  1
+0.02 0.02 0.02  0.02 0.02 0.02  0.8 400  0.92

@@ -1,0 +1,66 @@
+# Reflections
+#
+# A mirror ball and colored shapes on a reflective floor, between a back wall
+# and a high ceiling. The floor and the blue ball are partly reflective (the
+# optional 9th material value); the big ball is almost a perfect mirror. Two
+# extra lights fill in the shadows.
+# Try:  build/raytrace input/gallery/reflections.txt -a 3
+
+resolution 1920 1440
+eye        0 1.6 9
+screen     -1.2 0.25 7   2.4 0 0   0 1.8 0
+ambient    0.25
+light      5 8 7  0.65
+
+# Floor: grey, slightly shiny and slightly reflective.
+plane
+0 0 0
+0 1 0
+0.55 0.55 0.6  0.5 0.5 0.55  0.2 40  0.25
+
+# Back wall: deep blue.
+plane
+0 0 -6
+0 0 1
+0.1 0.15 0.45  0.1 0.15 0.45  0 1
+
+# Ceiling, high up, so mirrors have something to show above the horizon.
+plane
+0 12 0
+0 -1 0
+0.6 0.55 0.5  0.6 0.55 0.5  0 1
+
+# Centerpiece: a mirror ball.
+sphere
+0 1.1 0 1.1
+0.05 0.05 0.05  0.02 0.02 0.02  0.8 300  0.85
+
+# Red ball, left.
+sphere
+-2.4 0.6 1.2 0.6
+0.75 0.1 0.08  0.75 0.1 0.08  0.4 60
+
+# Blue ball, right, partly reflective.
+sphere
+2.1 0.5 1.8 0.5
+0.1 0.25 0.8  0.1 0.25 0.8  0.6 120  0.3
+
+# Green ellipsoid lying on the floor, rotated 30 degrees.
+ellipsoid
+0.9 0.35 2.9
+0.7 0.35 0.35
+0 30
+0.1 0.7 0.2  0.1 0.7 0.2  0.3 40
+
+# Golden triangle standing behind, left.
+triangle
+-3.4 0 -2.5
+-1.4 0 -2.5
+-2.4 2.6 -2.5
+0.85 0.65 0.1  0.85 0.65 0.1  0.3 20
+
+# Fill light from the left, and a dim one from behind the camera.
+light
+-6 5 5 0.3
+light
+0 3 12 0.15

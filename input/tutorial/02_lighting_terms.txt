@@ -1,0 +1,24 @@
+# 2. The three lighting terms
+#
+# The Phong model adds three kinds of light, shown here one at a time from
+# left to right: ambient (an even glow that ignores direction), diffuse (matte
+# light that depends on the angle to the lamp) and specular (the shiny
+# highlight). The materials differ only in which terms are switched on.
+
+resolution 1280 512
+eye        0 0 9
+screen     -0.486 -0.1944 8   0.9719 0 0   0 0.3888 0
+ambient    0.4
+light      -4 6 8  0.6
+
+# Left: ambient only. No diffuse color, no highlight: a flat disk.
+sphere    -2.4 0 0  1
+0 0 0  0.15 0.35 0.9  0 1
+
+# Middle: ambient + diffuse. Brightest where the surface faces the light.
+sphere    0 0 0  1
+0.15 0.35 0.9  0.15 0.35 0.9  0 1
+
+# Right: ambient + diffuse + specular. Adds the white highlight.
+sphere    2.4 0 0  1
+0.15 0.35 0.9  0.15 0.35 0.9  0.6 60

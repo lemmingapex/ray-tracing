@@ -1,0 +1,34 @@
+# Chain
+#
+# Seven tori, linked. A torus is the one shape here that needs a quartic
+# (fourth-degree) equation: a ray can pass through a ring up to four times.
+# Try:  build/raytrace input/gallery/chain.txt -m normals
+
+resolution 1920 1080
+eye        1 4.2 9.5
+screen     0.327 3.5712 8.6969   1.221 0 -0.09   -0.0152 0.6569 -0.2063
+ambient    0.25
+light      -3 9 6  0.75
+
+# Floor, a little reflective.
+plane     0 0 0  0 1 0
+0.35 0.35 0.4  0.35 0.35 0.4  0.2 30  0.2
+
+# Seven links. The flat ones have a vertical axis; the upright ones have
+# an axis that is horizontal and across the chain. Each link's center is
+# 1.5 from the next and its ring radius is 1, so each ring passes
+# through the hole of its neighbors.
+torus     -4.2474 1.2 1.4866  0 1 0  1 0.2
+0.85 0.6 0.15  0.85 0.6 0.15  0.7 120  0.35
+torus     -2.8316 1.2 0.9911  0.3304 0 0.9439  1 0.2
+0.55 0.57 0.6  0.55 0.57 0.6  0.8 200  0.45
+torus     -1.4158 1.2 0.4955  0 1 0  1 0.2
+0.85 0.6 0.15  0.85 0.6 0.15  0.7 120  0.35
+torus     0 1.2 0  0.3304 0 0.9439  1 0.2
+0.55 0.57 0.6  0.55 0.57 0.6  0.8 200  0.45
+torus     1.4158 1.2 -0.4955  0 1 0  1 0.2
+0.85 0.6 0.15  0.85 0.6 0.15  0.7 120  0.35
+torus     2.8316 1.2 -0.9911  0.3304 0 0.9439  1 0.2
+0.55 0.57 0.6  0.55 0.57 0.6  0.8 200  0.45
+torus     4.2474 1.2 -1.4866  0 1 0  1 0.2
+0.85 0.6 0.15  0.85 0.6 0.15  0.7 120  0.35

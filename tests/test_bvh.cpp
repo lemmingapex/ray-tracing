@@ -45,7 +45,8 @@ TEST(bvh_empty) {
     const BVH bvh;
     double tMax = kInf;
     const Primitive* hit = nullptr;
-    CHECK(!bvh.closestHit(Ray{Point3(0, 0, 0), Vec3(0, 0, 1)}, 0, tMax, hit));
+    std::uint32_t index = 0;
+    CHECK(!bvh.closestHit(Ray{Point3(0, 0, 0), Vec3(0, 0, 1)}, 0, tMax, hit, index));
     CHECK(!bvh.anyHit(Ray{Point3(0, 0, 0), Vec3(0, 0, 1)}, 0, kInf));
 }
 
@@ -75,10 +76,12 @@ TEST(bvh_matches_brute_force) {
 
         double bvhT = kInf;
         const Primitive* found = nullptr;
-        const bool bvhHit = bvh.closestHit(ray, 1e-9, bvhT, found);
+        std::uint32_t index = 0;
+        const bool bvhHit = bvh.closestHit(ray, 1e-9, bvhT, found, index);
         CHECK_EQ(bvhHit, brute != nullptr);
         CHECK(found == brute);
         if (brute) {
+            CHECK(pointers[index] == found);
             CHECK_EQ(bvhT, bruteT);
             ++hits;
         }
@@ -99,7 +102,8 @@ TEST(bvh_handles_coincident_primitives) {
     const BVH bvh(pointers);
     double t = kInf;
     const Primitive* hit = nullptr;
-    CHECK(bvh.closestHit(Ray{Point3(0, 0, -10), Vec3(0, 0, 1)}, 0, t, hit));
+    std::uint32_t index = 0;
+    CHECK(bvh.closestHit(Ray{Point3(0, 0, -10), Vec3(0, 0, 1)}, 0, t, hit, index));
     CHECK_NEAR(t, 10 - 1.99, 1e-9);  // the largest sphere is hit first
 }
 
@@ -121,4 +125,42 @@ TEST(scene_with_and_without_bvh_agree) {
         CHECK_EQ(a.has_value(), b.has_value());
         if (a && b) CHECK_EQ(a->t, b->t);
     }
+}
+
+TEST(exact_ties_go_to_the_primitive_listed_first) {
+    // Copies of one triangle are hit at exactly the same t. Whichever order
+    // they are tested in, the copy listed first in the scene must win, or
+    // the BVH would change the picture. Spheres around them make the tree
+    // visit the copies in an order unlike the list.
+    auto build = [](bool useBVH) {
+        auto scene = std::make_unique<Scene>();
+        for (auto& p : randomPrimitives(60, 3)) scene->primitives.push_back(std::move(p));
+        for (int i = 0; i < 40; ++i) {
+            const double x = (i % 8) * 0.3, y = (i / 8) * 0.3;
+            scene->primitives.push_back(std::make_unique<Triangle>(Point3(x, y, 20), Point3(x + 4, y, 20),
+                                                                   Point3(x, y + 4, 20), Material{}));
+        }
+        scene->prepare(useBVH);
+        return scene;
+    };
+    const auto withBvh = build(true), without = build(false);
+
+    int ties = 0;
+    for (int i = 0; i < 400; ++i) {
+        const Ray ray{Point3(0.5 + (i % 20) * 0.15, 0.5 + (i / 20) * 0.15, 30), Vec3(0, 0, -1)};
+        const auto a = withBvh->closestHit(ray, 1e-9, kInf);
+        const auto b = without->closestHit(ray, 1e-9, kInf);
+        CHECK(a && b);
+        if (!a || !b) continue;
+        CHECK_EQ(a->t, b->t);
+        // Same position in the scene, not just the same t.
+        std::size_t ia = 0, ib = 0;
+        for (std::size_t k = 0; k < withBvh->primitives.size(); ++k) {
+            if (withBvh->primitives[k].get() == a->primitive) ia = k;
+            if (without->primitives[k].get() == b->primitive) ib = k;
+        }
+        CHECK_EQ(ia, ib);
+        if (ia >= 60) ++ties;
+    }
+    CHECK(ties > 100);  // most rays pass through several copies
 }

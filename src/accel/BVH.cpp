@@ -1,6 +1,8 @@
 #include "accel/BVH.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <stdexcept>
 
 namespace rt {
@@ -8,12 +10,14 @@ namespace rt {
 namespace {
 constexpr std::uint32_t kMaxLeafSize = 4;
 constexpr int kMaxStackDepth = 64;  // median splits halve the work: depth ~ log2(N)
+constexpr double kInfinity = std::numeric_limits<double>::infinity();
 }  // namespace
 
 // Holds the temporary per-primitive data that is only needed while building.
 struct BVHBuilder {
     struct Item {
         const Primitive* primitive;
+        std::uint32_t index;  // position in the list given to the BVH
         AABB box;
         Point3 centroid;
     };
@@ -64,19 +68,25 @@ BVH::BVH(std::vector<const Primitive*> primitives) {
 
     BVHBuilder builder{*this, {}};
     builder.items.reserve(primitives.size());
-    for (const Primitive* p : primitives) {
+    for (std::size_t i = 0; i < primitives.size(); ++i) {
+        const Primitive* p = primitives[i];
         if (!p->isBounded()) throw std::invalid_argument("BVH: unbounded primitive");
         const AABB b = p->bounds();
-        builder.items.push_back({p, b, b.centroid()});
+        builder.items.push_back({p, static_cast<std::uint32_t>(i), b, b.centroid()});
     }
     nodes_.reserve(2 * primitives.size());
     builder.build(0, static_cast<std::uint32_t>(builder.items.size()));
 
     primitives_.reserve(builder.items.size());
-    for (const auto& item : builder.items) primitives_.push_back(item.primitive);
+    indices_.reserve(builder.items.size());
+    for (const auto& item : builder.items) {
+        primitives_.push_back(item.primitive);
+        indices_.push_back(item.index);
+    }
 }
 
-bool BVH::closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*& hitPrimitive) const {
+bool BVH::closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*& hitPrimitive,
+                     std::uint32_t& hitIndex) const {
     if (nodes_.empty()) return false;
 
     const Vec3 invDir(1.0 / ray.direction.x, 1.0 / ray.direction.y, 1.0 / ray.direction.z);
@@ -94,9 +104,14 @@ bool BVH::closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*
 
         if (node.count > 0) {
             for (std::uint32_t i = node.first; i < node.first + node.count; ++i) {
-                if (auto t = primitives_[i]->intersect(ray, tMin, tMax)) {
+                // Look just past tMax so a hit at exactly the same t (a ray
+                // through an edge two triangles share) is seen and can be
+                // settled by list position, not by the order of the tree.
+                const auto t = primitives_[i]->intersect(ray, tMin, std::nextafter(tMax, kInfinity));
+                if (t && (*t < tMax || (hit && indices_[i] < hitIndex))) {
                     tMax = *t;
                     hitPrimitive = primitives_[i];
+                    hitIndex = indices_[i];
                     hit = true;
                 }
             }

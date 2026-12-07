@@ -284,6 +284,13 @@ point. The nearest point on the circle is straight out from the axis:
 To find what a ray sees, ask every object for its hit and keep the smallest
 `t`. Passing the best `t` so far as `tMax` lets each later object give up
 early. Section 10 shows how to avoid asking every object.
+
+Two objects can be hit at exactly the same `t`: a ray through the edge two
+triangles share, or the spot where a box rests on the floor. Then the object
+listed first in the scene file wins. Without a fixed rule the winner would
+depend on the order the objects are tested in, and the BVH of section 10
+tests them in a different order from the plain loop, so turning it on would
+change a few pixels.
 → `Scene::closestHit` in [Scene.cpp](../src/scene/Scene.cpp)
 
 ## 6. Lighting: the Phong model

@@ -29,8 +29,12 @@ public:
     explicit BVH(std::vector<const Primitive*> primitives);
 
     /// Nearest hit with tMin < t < tMax. On a hit, returns true, lowers
-    /// tMax to the hit distance and sets `hitPrimitive`.
-    bool closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*& hitPrimitive) const;
+    /// tMax to the hit distance, and sets `hitPrimitive` and `hitIndex`, its
+    /// position in the list the BVH was built from. When two primitives are
+    /// hit at exactly the same t, the one earlier in that list wins, so the
+    /// answer doesn't depend on the order the tree visits them in.
+    bool closestHit(const Ray& ray, double tMin, double& tMax, const Primitive*& hitPrimitive,
+                    std::uint32_t& hitIndex) const;
 
     /// True as soon as *any* hit with tMin < t < tMax is found. Shadow rays
     /// only need a yes/no answer, so they can stop early.
@@ -54,6 +58,7 @@ private:
 
     std::vector<Node> nodes_;
     std::vector<const Primitive*> primitives_;
+    std::vector<std::uint32_t> indices_;  // each primitive's position in the list given to the constructor
 };
 
 }  // namespace rt

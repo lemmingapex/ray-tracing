@@ -59,6 +59,9 @@ private:
     // Primitives the BVH does not hold: unbounded ones (planes), or all of
     // them when the BVH is disabled. These are tested one by one.
     std::vector<const Primitive*> unindexed_;
+    // Each primitive's position in `primitives`, for settling exact ties:
+    // for the BVH's primitives (in the order given to it) and for unindexed_.
+    std::vector<std::size_t> indexedRank_, unindexedRank_;
 };
 
 }  // namespace rt
